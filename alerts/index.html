@@ -27,6 +27,7 @@ h1{ font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:36px; letter
 .card p{ margin:0 0 10px; font-size:15px; line-height:1.4; }
 ol{ margin:6px 0 4px; padding-left:22px; font-size:15px; line-height:1.55; }
 label.f{ display:block; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--g6); margin:12px 0 5px; }
+select{ width:100%; font:500 18px 'DM Sans',sans-serif; padding:12px; border:1px solid #ccc; border-radius:10px; background:#fff; }
 input[type=text]{ width:100%; font:500 18px 'DM Sans',sans-serif; padding:12px; border:1px solid #ccc; border-radius:10px; }
 .opt{ display:flex; gap:8px; } .opt label{ flex:1; }
 .opt input{ position:absolute; opacity:0; } .opt span{ display:block; text-align:center; padding:12px 6px; border:2px solid var(--g2); border-radius:10px; font-weight:600; font-size:16px; }
@@ -67,8 +68,9 @@ button:disabled{ opacity:.55; }
 
   <div class="card" id="cForm" hidden>
     <h2>TURN ON REMINDERS</h2>
-    <label class="f" for="name">Your name</label>
-    <input type="text" id="name" maxlength="30" autocomplete="off" autocapitalize="words">
+    <label class="f" for="nameSel">Your name</label>
+    <select id="nameSel" hidden></select>
+    <div id="nameTypeWrap"><input type="text" id="name" maxlength="30" autocomplete="off" autocapitalize="words"></div>
     <label class="f">I am a</label>
     <div class="opt"><label><input type="radio" name="role" value="manager"><span>Manager</span></label><label><input type="radio" name="role" value="staff"><span>Staff</span></label></div>
     <label class="f">I work at</label>
@@ -110,6 +112,25 @@ function storesLabel(s){ return String(s||'').split(',').filter(Boolean).map(fun
 async function currentSub(){
   try{ var reg = await navigator.serviceWorker.getRegistration('./'); return reg ? await reg.pushManager.getSubscription() : null; }catch(e){ return null; }
 }
+var directory = [];          // the employee list the owners keep in Admin (empty until it is set up)
+async function loadDirectory(){
+  try{
+    var r = await fetch(SUPABASE_URL + '/rest/v1/staff_directory?select=name,stores,position&active=eq.true&order=name.asc&limit=2000', { headers: sbHeaders() });
+    directory = r.ok ? await r.json() : [];
+  }catch(e){ directory = []; }
+  var sel = $('nameSel');
+  if(!directory.length){ sel.hidden = true; $('nameTypeWrap').hidden = false; return; }
+  sel.innerHTML = '<option value="">Pick your name\u2026</option>' + directory.map(function(p){ return '<option value="'+p.name.replace(/"/g,'&quot;')+'">'+p.name+'</option>'; }).join('') + '<option value="__other">My name isn\u2019t on the list</option>';
+  sel.hidden = false; $('nameTypeWrap').hidden = true;
+  if(saved.name){ var has = directory.some(function(p){ return p.name === saved.name; }); sel.value = has ? saved.name : '__other'; if(!has){ $('nameTypeWrap').hidden = false; } }
+}
+function chosenPerson(){ var v = $('nameSel').value; return directory.filter(function(p){ return p.name === v; })[0] || null; }
+function onPickName(){
+  var v = $('nameSel').value; $('nameTypeWrap').hidden = (v !== '__other');
+  var p = chosenPerson(); if(!p) return;
+  var roleVal = p.position === 'Manager' ? 'manager' : 'staff'; var r = document.querySelector('input[name=role][value='+roleVal+']'); if(r) r.checked = true;
+  var st = String(p.stores||'').split(','); $('sDarien').checked = st.indexOf('darien') > -1; $('sWestmont').checked = st.indexOf('westmont') > -1;
+}
 async function render(){
   hideAll();
   if(isIOS && !standalone){ show('cInstall', true); return; }
@@ -117,6 +138,7 @@ async function render(){
   if(Notification.permission === 'denied'){ show('cBlocked', true); return; }
   var sub = Notification.permission === 'granted' ? await currentSub() : null;
   if(sub){ $('onWho').textContent = (saved.name || 'This phone') + (saved.role ? ' \u00B7 ' + saved.role : '') + (saved.stores ? ' \u00B7 ' + storesLabel(saved.stores) : ''); show('cOn', true); return; }
+  await loadDirectory();
   if(saved.name) $('name').value = saved.name;
   if(saved.role){ var r = document.querySelector('input[name=role][value='+saved.role+']'); if(r) r.checked = true; }
   if(saved.stores){ $('sDarien').checked = saved.stores.indexOf('darien') > -1; $('sWestmont').checked = saved.stores.indexOf('westmont') > -1; }
@@ -125,9 +147,10 @@ async function render(){
 
 async function enable(){
   var perm = Notification.requestPermission();            // must be asked straight from the tap, before anything else
-  var name = $('name').value.trim(), roleEl = document.querySelector('input[name=role]:checked');
+  var person = chosenPerson(), typedMode = !directory.length || $('nameSel').value === '__other';
+  var name = (typedMode ? $('name').value : (person ? person.name : '')).trim(), roleEl = document.querySelector('input[name=role]:checked');
   var stores = []; if($('sDarien').checked) stores.push('darien'); if($('sWestmont').checked) stores.push('westmont');
-  if(!name){ say('formMsg','Type your name.','err'); return; }
+  if(!name){ say('formMsg', typedMode ? 'Type your name.' : 'Pick your name.', 'err'); return; }
   if(!roleEl){ say('formMsg','Pick Manager or Staff.','err'); return; }
   if(!stores.length){ say('formMsg','Pick at least one place you work.','err'); return; }
   $('enableBtn').disabled = true; say('formMsg','Asking your phone\u2026');
@@ -138,10 +161,10 @@ async function enable(){
     await navigator.serviceWorker.ready;
     var sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToU8(VAPID_PUBLIC) });
     var j = sub.toJSON();
-    var r = await fetch(SUPABASE_URL + '/rest/v1/push_subscriptions?on_conflict=endpoint', {
-      method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
-      body: JSON.stringify({ who: name, role: roleEl.value, stores: stores.join(','), endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: ua.slice(0, 200), last_ok_at: new Date().toISOString() })
-    });
+    var row = { who: name, role: roleEl.value, stores: stores.join(','), position: person ? person.position : null, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: ua.slice(0, 200), last_ok_at: new Date().toISOString() };
+    var save = function(body){ return fetch(SUPABASE_URL + '/rest/v1/push_subscriptions?on_conflict=endpoint', { method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(body) }); };
+    var r = await save(row);
+    if(!r.ok && r.status === 400){ delete row.position; r = await save(row); }       // the newest Supabase setup (position column) hasn't been run yet: still sign up
     if(!r.ok){ var t = ''; try{ t = await r.text(); }catch(e){} throw new Error('could not save (HTTP ' + r.status + '). ' + (r.status === 404 ? 'The Supabase setup hasn\u2019t been run yet.' : t.slice(0, 120))); }
     saved = { name: name, role: roleEl.value, stores: stores.join(',') }; localStorage.setItem('zalerts_me', JSON.stringify(saved));
     say('formMsg',''); await render();
@@ -167,8 +190,9 @@ async function turnOff(){
     localStorage.removeItem('zalerts_me'); saved = {}; await render();
   }catch(e){ say('onMsg','Could not turn off: ' + (e && e.message || e), 'err'); }
 }
-async function editMe(){ var sub = await currentSub(); if(sub) await sub.unsubscribe().catch(function(){}); hideAll(); if(saved.name) $('name').value = saved.name; show('cForm', true); }
+async function editMe(){ var sub = await currentSub(); if(sub) await sub.unsubscribe().catch(function(){}); hideAll(); await loadDirectory(); if(saved.name) $('name').value = saved.name; show('cForm', true); }
 $('enableBtn').addEventListener('click', enable);
+$('nameSel').addEventListener('change', onPickName);
 $('testBtn').addEventListener('click', sendTest);
 $('offBtn').addEventListener('click', turnOff);
 $('editBtn').addEventListener('click', editMe);

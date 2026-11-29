@@ -68,12 +68,16 @@ async function evaluate(rule, now, db) {
 
 /* ---------- who gets it ---------- */
 const hasStore = (sub, store) => String(sub.stores || '').split(',').map((s) => s.trim()).includes(store);
+const norm = (s) => String(s || '').trim().toLowerCase().replace(/s$/, '');           // "Servers" and "Server" are the same
 function audienceMatch(rule, sub) {
   const a = String(rule.audience || 'all').trim().toLowerCase();
   if (a === 'all') return true;
-  if (a === 'managers') return sub.role === 'manager';
-  if (a === 'staff') return sub.role === 'staff';
-  return a.split(',').map((s) => s.trim()).includes(String(sub.who || '').toLowerCase());
+  return a.split(',').map((s) => s.trim()).filter(Boolean).some((tok) => {
+    if (tok === 'all') return true;
+    if (tok === 'managers' || tok === 'manager') return sub.role === 'manager' || norm(sub.position) === 'manager';
+    if (tok === 'staff') return sub.role === 'staff' && norm(sub.position) !== 'manager';
+    return tok === String(sub.who || '').trim().toLowerCase() || (!!sub.position && norm(tok) === norm(sub.position));   // a name, or a job like Server / Bartender / BOH
+  });
 }
 
 /* ---------- one pass ---------- */

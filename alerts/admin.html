@@ -4,35 +4,46 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Zazzo's Alerts — manage</title>
+<title>Zazzo's Admin</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{ --red:#E31010; --black:#0D0D0D; --off:#F8F7F5; --g2:#E2E0DC; --g6:#6B6660; --g8:#2D2926; --green:#1c8c4b; }
-*{ box-sizing:border-box; }
+:root{ --red:#E31010; --black:#0D0D0D; --off:#F8F7F5; --g1:#F0EFED; --g2:#E2E0DC; --g6:#6B6660; --g8:#2D2926; --green:#1c8c4b; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 body{ margin:0; background:var(--off); color:var(--g8); font-family:'DM Sans',Arial,sans-serif; }
+body.embedded .top{ display:none; }
 .top{ background:var(--black); color:#fff; padding:calc(14px + env(safe-area-inset-top,0px)) 16px 12px; display:flex; align-items:center; gap:10px; }
 .top img{ width:34px; height:34px; border-radius:8px; } .top h1{ font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:26px; letter-spacing:.08em; margin:0; }
-.wrap{ max-width:760px; margin:0 auto; padding:14px 14px 60px; }
-h2{ font-family:'Bebas Neue',sans-serif; font-weight:400; letter-spacing:.07em; font-size:22px; margin:22px 0 8px; }
-.card{ background:#fff; border:1px solid var(--g2); border-radius:14px; padding:14px; margin-bottom:12px; }
-.card.off{ opacity:.6; }
+.wrap{ max-width:820px; margin:0 auto; padding:12px 14px 70px; }
+.tabs{ display:flex; gap:6px; margin:4px 0 12px; position:sticky; top:0; background:var(--off); padding:6px 0; z-index:5; }
+.tabs button{ flex:1; padding:11px 6px; font:600 15px 'DM Sans',sans-serif; border:2px solid var(--g2); border-radius:10px; background:#fff; color:var(--g8); }
+.tabs button.on{ background:var(--red); border-color:var(--red); color:#fff; }
+h2{ font-family:'Bebas Neue',sans-serif; font-weight:400; letter-spacing:.07em; font-size:22px; margin:16px 0 8px; }
+.card{ background:#fff; border:1px solid var(--g2); border-radius:14px; padding:14px; margin-bottom:12px; } .card.off{ opacity:.6; }
 .row{ display:flex; gap:10px; flex-wrap:wrap; } .row > div{ flex:1 1 140px; min-width:0; }
 label{ display:block; font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--g6); margin:10px 0 4px; }
-input[type=text],input[type=time],input[type=number],select,textarea{ width:100%; font:500 16px 'DM Sans',sans-serif; padding:9px; border:1px solid #ccc; border-radius:8px; background:#fff; }
-textarea{ min-height:62px; resize:vertical; }
-.days{ display:flex; gap:5px; flex-wrap:wrap; } .days label{ margin:0; text-transform:none; letter-spacing:0; font-size:14px; color:var(--g8); font-weight:600; }
-.days input{ position:absolute; opacity:0; } .days span{ display:inline-block; padding:7px 9px; border:2px solid var(--g2); border-radius:8px; min-width:46px; text-align:center; }
-.days input:checked + span{ border-color:var(--red); background:#fff0f0; color:var(--red); }
+input[type=text],input[type=time],input[type=number],input[type=search],input[type=tel],select,textarea{ width:100%; font:500 16px 'DM Sans',sans-serif; padding:9px; border:1px solid #ccc; border-radius:8px; background:#fff; }
+textarea{ min-height:90px; resize:vertical; }
+.opt{ display:flex; gap:6px; flex-wrap:wrap; } .opt label{ margin:0; text-transform:none; letter-spacing:0; font-size:14px; color:var(--g8); font-weight:600; }
+.opt input{ position:absolute; opacity:0; } .opt span{ display:inline-block; padding:8px 11px; border:2px solid var(--g2); border-radius:8px; min-width:46px; text-align:center; }
+.opt input:checked + span{ border-color:var(--red); background:#fff0f0; color:var(--red); }
 .hint{ font-size:12px; color:var(--g6); margin-top:3px; line-height:1.35; }
-.btns{ display:flex; gap:8px; margin-top:12px; align-items:center; }
+.btns{ display:flex; gap:8px; margin-top:12px; align-items:center; flex-wrap:wrap; }
 button{ font:600 15px 'DM Sans',sans-serif; padding:10px 16px; border-radius:10px; border:2px solid var(--g2); background:#fff; color:var(--g8); }
-button.pri{ background:var(--red); border-color:var(--red); color:#fff; } button.del{ color:var(--red); margin-left:auto; }
+button.pri{ background:var(--red); border-color:var(--red); color:#fff; } button.del{ color:var(--red); margin-left:auto; } button.small{ padding:6px 11px; font-size:13px; }
 .ok{ color:var(--green); font-weight:600; font-size:14px; } .err{ color:var(--red); font-weight:600; font-size:14px; }
-.toggle{ display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--g8); margin:0; }
-.toggle input{ width:20px; height:20px; }
+.toggle{ display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--g8); margin:0; } .toggle input{ width:20px; height:20px; }
 .head{ display:flex; align-items:center; gap:10px; } .head input[type=text]{ font-weight:600; font-size:17px; }
+.chips{ display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; } .chip{ padding:5px 10px; font-size:13px; border-radius:999px; border:1px solid var(--g2); background:#fff; }
+.chip.on{ border-color:var(--red); background:#fff0f0; color:var(--red); }
+.bar{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; } .bar input[type=search]{ flex:1 1 180px; } .bar select{ width:auto; }
+.emp{ display:flex; align-items:center; gap:10px; padding:11px 12px; background:#fff; border:1px solid var(--g2); border-radius:12px; margin-bottom:7px; }
+.emp .main{ flex:1; min-width:0; } .emp .nm{ font-weight:600; font-size:16px; } .emp .meta{ font-size:12.5px; color:var(--g6); margin-top:2px; }
+.tag{ display:inline-block; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; margin-right:4px; letter-spacing:.03em; } .tag.d{ background:#fde8e8; color:#a00; } .tag.w{ background:#e8eefc; color:#1a3d8f; }
+.st{ font-size:12px; font-weight:700; white-space:nowrap; } .st.on{ color:var(--green); } .st.off{ color:#aaa; }
+.sum{ display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap; } .sum div{ flex:1 1 90px; background:#fff; border:1px solid var(--g2); border-radius:12px; padding:10px; text-align:center; } .sum b{ display:block; font-size:22px; }
 table{ width:100%; border-collapse:collapse; font-size:14px; background:#fff; border:1px solid var(--g2); border-radius:10px; overflow:hidden; } td,th{ padding:8px 10px; border-bottom:1px solid #eee; text-align:left; } th{ background:#f3f2f0; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--g6); }
+details.card summary{ font-weight:700; cursor:pointer; font-size:16px; }
 .gate{ position:fixed; inset:0; background:var(--black); display:flex; align-items:center; justify-content:center; z-index:50; padding:24px; }
 .gate div{ width:100%; max-width:320px; text-align:center; color:#fff; } .gate input{ width:100%; font:600 24px 'DM Sans',sans-serif; text-align:center; letter-spacing:.3em; padding:14px; border-radius:12px; border:2px solid #444; background:#1a1a1a; color:#fff; }
 .gate button{ width:100%; margin-top:12px; background:var(--red); border-color:var(--red); color:#fff; padding:14px; }
@@ -40,70 +51,224 @@ table{ width:100%; border-collapse:collapse; font-size:14px; background:#fff; bo
 </style>
 </head>
 <body>
-<div class="gate" id="gate"><div><h2 style="color:#fff">MANAGE ALERTS</h2><input id="pin" type="password" inputmode="numeric" maxlength="6" aria-label="PIN"><button id="pinGo" type="button">Open</button><p id="pinErr" class="err"></p></div></div>
-<div class="top"><img src="icon-192.png" alt=""><h1>MANAGE ALERTS</h1></div>
+<div class="gate" id="gate"><div><h2 style="color:#fff">ADMIN</h2><p style="color:#bbb;margin:0 0 14px;font-size:14px">Owners only. Enter the admin PIN.</p><input id="pin" type="password" inputmode="numeric" maxlength="8" aria-label="Admin PIN"><button id="pinGo" type="button">Open</button><p id="pinErr" class="err"></p></div></div>
+<div class="top"><img src="icon-192.png" alt=""><h1>ADMIN</h1></div>
 <div class="wrap" id="app" hidden>
-  <p class="hint">Each reminder below checks your real data every 5 minutes. When something isn't done it sends a notification, and sends it again every few minutes until it IS done.</p>
-  <h2>REMINDERS</h2>
-  <div id="rules"></div>
-  <button id="addRule" type="button">➕ Add a reminder</button>
-  <h2>PEOPLE WHO HAVE REMINDERS ON</h2>
-  <div id="people"></div>
-  <h2>LAST SENT</h2>
-  <div id="log"></div>
+  <div class="tabs"><button id="tEmp" class="on" type="button">Employees</button><button id="tRem" type="button">Reminders</button><button id="tAct" type="button">Activity</button></div>
+
+  <!-- EMPLOYEES -->
+  <div id="pEmp">
+    <p id="empSetup" class="err" hidden></p>
+    <div class="sum" id="sum"></div>
+    <details class="card" id="addBox"><summary>➕ Add an employee</summary>
+      <label>Name</label><input type="text" id="aName" autocomplete="off" autocapitalize="words">
+      <div class="row"><div><label>Works at</label><div class="opt"><label><input type="checkbox" id="aD"><span>Darien</span></label><label><input type="checkbox" id="aW"><span>Westmont</span></label></div></div>
+      <div><label>Position</label><select id="aPos"></select></div>
+      <div><label>Phone (optional)</label><input type="tel" id="aPhone" autocomplete="off"></div></div>
+      <div class="btns"><button class="pri" id="aSave" type="button">Add</button><span id="aNote"></span></div>
+    </details>
+    <details class="card"><summary>📋 Paste a list of names</summary>
+      <p class="hint">One person per line. You can write <b>Name</b> or <b>Name, Position</b> (Manager, BOH, Server, Bartender, Cashier/Host, Driver). People who are already on the list are skipped.</p>
+      <textarea id="bulk" placeholder="Maria Lopez&#10;Jake Smith, Server&#10;Dana Cruz, Bartender"></textarea>
+      <div class="row"><div><label>Works at</label><div class="opt"><label><input type="checkbox" id="bD"><span>Darien</span></label><label><input type="checkbox" id="bW"><span>Westmont</span></label></div></div>
+      <div><label>Position if not written</label><select id="bPos"></select></div></div>
+      <div class="btns"><button class="pri" id="bGo" type="button">Add them</button><span id="bNote"></span></div>
+    </details>
+    <details class="card"><summary>⬇ Bring in everyone from the Darien and Westmont rosters</summary>
+      <p class="hint">Reads the staff already set up in both apps (not the ones removed) and adds anyone missing here, with a position worked out from their job. Nothing is overwritten.</p>
+      <div class="btns"><button class="pri" id="iGo" type="button">Import from the rosters</button><span id="iNote"></span></div>
+    </details>
+    <div class="bar"><input type="search" id="q" placeholder="Search names" autocomplete="off"><select id="fStore"><option value="all">Everyone</option><option value="darien">Darien</option><option value="westmont">Westmont</option></select><select id="fPos"><option value="all">Any position</option></select><select id="fOn"><option value="all">Any</option><option value="on">Reminders on</option><option value="off">Reminders not on</option></select></div>
+    <div id="list"></div>
+  </div>
+
+  <!-- REMINDERS -->
+  <div id="pRem" hidden>
+    <p class="hint">Each reminder checks your real data every 5 minutes. If something isn't done it sends a notification, and sends it again every few minutes until it IS done.</p>
+    <div id="rules"></div>
+    <button id="addRule" type="button">➕ Add a reminder</button>
+  </div>
+
+  <!-- ACTIVITY -->
+  <div id="pAct" hidden>
+    <h2>PHONES WITH REMINDERS ON</h2><div id="people"></div>
+    <h2>LAST SENT</h2><div id="log"></div>
+  </div>
 </div>
 <script>
 var SUPABASE_URL = 'https://bkrgefddyculihfdhjwb.supabase.co';
 var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJrcmdlZmRkeWN1bGloZmRoandiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzNzM0ODEsImV4cCI6MjA5NTk0OTQ4MX0.YhIsgS3IkRyTSeVG011EPqhZvX0UbR-tXcCLGoOSMEI';
-var ADMIN_PIN = '1043';
+var ADMIN_PIN = '7316';
+var ROSTER_SEED = {"darien": {"roster": {"Broccoli": ["Kitchen"], "Javier": ["Kitchen"], "Jesus": ["Pizza", "Kitchen"], "Arturo": ["Kitchen", "Pizza"], "Laura Z": ["Pizza", "Kitchen", "Cashier"], "Gustavo": ["Pizza", "Kitchen", "Cashier"], "Francisco": ["Pizza"], "Luis B": ["Pizza"], "Juan": ["Pizza"], "Victor": ["Pizza"], "Junior": ["Pizza"], "Valente": ["Pizza"], "Luis": ["Pizza"], "Gabe": ["Prep", "Pizza", "Dish"], "Lorenzo": ["Dish"], "Alyssa": ["Cashier"], "Mayra": ["Cashier"], "Jackson": ["Cashier"], "Dillon": ["Cashier"], "Lila": ["Cashier"], "Nathan": ["Cashier"], "Jose O": ["Cashier"], "Selena S": ["Cashier"], "Ally": ["Cashier", "Host"], "Maria C": ["Cashier", "Server"], "Abi": ["Server"], "Liz": ["Server"], "Leanne": ["Server"], "Leon": ["Server"], "Katelyn": ["Server"], "Dani": ["Server"], "Carly": ["Server"], "Carry T": ["Server", "Bartender"], "Steph": ["Server", "Bartender"], "Erika H": ["Server", "Bartender"], "Mary R": ["Bartender"], "Dave P": ["Bartender"], "Danielle": ["Bartender"]}, "salaried": ["Lisa B", "Mike B", "Brett", "Steve"]}, "westmont": {"roster": {"Laura": ["Pizza", "Kitchen", "Dish"], "Arturo": ["Kitchen", "Pizza"], "Jesus": ["Kitchen", "Pizza"], "Carlos": ["Kitchen", "Pizza"], "Nick": ["Prep"], "Luis": ["Pizza"], "Victor": ["Pizza"], "Oscar": ["Pizza"], "Junior": ["Pizza"], "Eddie": ["Pizza"], "Sylvia": ["Prep"], "Marco": ["Dish", "Pizza", "Bus"], "Gonzalo": ["Dish", "Pizza", "Bus"], "Raul": ["Dish", "Bus"], "Sio": ["Cashier", "Server", "Bartender"], "Brianna": ["Server"], "Erika": ["Server"], "Hannah Z": ["Server", "Cashier"], "Abby": ["Server", "Cashier", "Host"], "Ava": ["Cashier"], "Maylen": ["Cashier"], "Joan": ["Server"], "Kenzie": ["Server"], "Reagan": ["Server", "Cashier"], "Shiann": ["Server"], "Alexis": ["Server"], "Bridget": ["Server"], "Dorris": ["Server", "Cashier"], "Jaime": ["Server", "Bartender"], "Kelly": ["Server", "Bartender"], "Hannah M": ["Server"], "Charlie": ["Cashier", "Host"], "Justin": ["Server", "Bartender"], "Lindsay": ["Bartender"], "Brooke": ["Bartender"], "Cheeks": ["Bartender"], "Danielle": ["Bartender"], "Mary": ["Bartender"], "Presley": ["Cashier", "Host"], "Tia": ["Cashier", "Host"], "Keegan": ["Cashier", "Host"], "Molly": ["Cashier", "Host"], "Lea": ["Bartender"]}, "salaried": ["Lisa", "Dom", "Selena", "Brett", "Alex"]}};
+var POSITIONS = ['Manager','BOH','Server','Bartender','Cashier/Host','Driver','Other'];
 var DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 var KINDS = { drawer_open:'Drawers not counted yet (opening)', drawer_close:'Drawers not closed out', schedule_week:'Next week\u2019s schedule not finished', time:'Plain reminder at a set time' };
 var DEFAULT_DRAWERS = { darien:'Bar,Cashier,Safe', westmont:'Cashier 5,Cashier 8,Bar 9,Bar 12,Manager 3,Safe' };
+var AUD_CHIPS = [['managers','Managers'],['all','Everyone'],['Server','Servers'],['Bartender','Bartenders'],['BOH','BOH'],['Cashier/Host','Cashier/Host'],['Driver','Drivers']];
+var state = { staff:[], rules:[], subs:[], log:[], staffOk:true };
+var ctx = (function(){ var h = {}; String(location.hash||'').replace(/^#/,'').split('&').forEach(function(p){ var kv=p.split('='); if(kv[0]) h[kv[0]] = decodeURIComponent(kv[1]||''); }); return h; })();
+if(/[?&]embedded=1/.test(location.search)) document.body.classList.add('embedded');
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function H(extra){ return Object.assign({ apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }, extra||{}); }
-async function api(path, opts){ var r = await fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, opts||{}, { headers: H((opts&&opts.headers)||{}) })); if(!r.ok){ var t=''; try{ t=await r.text(); }catch(e){} throw new Error('HTTP '+r.status+(r.status===404?' (the Supabase setup hasn\u2019t been run yet)':'')+' '+t.slice(0,120)); } return r; }
+async function api(path, opts){ var r = await fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, opts||{}, { headers: H((opts&&opts.headers)||{}) })); if(!r.ok){ var t=''; try{ t=await r.text(); }catch(e){} var e=new Error('HTTP '+r.status+(r.status===404?' (the Supabase setup hasn\u2019t been run yet)':'')+' '+t.slice(0,140)); e.status=r.status; throw e; } return r; }
+function lc(s){ return String(s||'').trim().toLowerCase(); }
+function storeTags(s){ return String(s||'').split(',').map(function(x){return x.trim();}).filter(Boolean).map(function(x){ return '<span class="tag '+(x==='darien'?'d':'w')+'">'+(x==='darien'?'Darien':'Westmont')+'</span>'; }).join(''); }
+function fillSelect(el, withAny){ el.innerHTML = POSITIONS.map(function(p){ return '<option>'+p+'</option>'; }).join(''); }
+function posFromRoles(roles){
+  var has = function(r){ return roles.indexOf(r) > -1; };
+  if(has('Manager')) return 'Manager'; if(has('Bartender')) return 'Bartender'; if(has('Server')) return 'Server';
+  if(has('Cashier') || has('Host')) return 'Cashier/Host';
+  if(['Pizza','Kitchen','Prep','Bus','Dish','Utility'].some(has)) return 'BOH'; if(has('Driver')) return 'Driver'; return 'Other';
+}
+function selectedStores(a, b){ var s=[]; if($(a).checked) s.push('darien'); if($(b).checked) s.push('westmont'); return s.join(','); }
 
+/* ---------------- loading ---------------- */
+async function loadAll(){
+  var get = function(p){ return api(p).then(function(r){ return r.json(); }); };
+  try{ state.staff = await get('staff_directory?order=name.asc&limit=2000'); state.staffOk = true; }catch(e){ state.staff = []; state.staffOk = false; state.staffErr = e.message; }
+  try{ state.rules = await get('reminder_rules?order=id.asc'); }catch(e){ state.rules = []; state.rulesErr = e.message; }
+  try{ state.subs = await get('push_subscriptions?select=id,who,role,stores,position,created_at&order=who.asc&limit=2000'); }catch(e){ state.subs = []; }
+  try{ state.log = await get('reminder_log?select=run_date,sends,last_sent_at,reminder_rules(name)&order=last_sent_at.desc.nullslast&limit=12'); }catch(e){ state.log = []; }
+  renderAll();
+}
+function renderAll(){ renderStaff(); renderRules(); renderActivity(); }
+
+/* ---------------- employees ---------------- */
+function subsMap(){ var m = {}; state.subs.forEach(function(s){ (m[lc(s.who)] = m[lc(s.who)] || []).push(s); }); return m; }
+function renderStaff(){
+  var sm = subsMap(), q = lc($('q').value), fs = $('fStore').value, fp = $('fPos').value, fo = $('fOn').value;
+  $('empSetup').hidden = state.staffOk; if(!state.staffOk) $('empSetup').textContent = 'The employee list isn\u2019t set up yet: ' + (state.staffErr||'') ;
+  var on = state.staff.filter(function(p){ return sm[lc(p.name)]; }).length;
+  $('sum').innerHTML = '<div><b>'+state.staff.length+'</b>employees</div><div><b>'+on+'</b>have reminders on</div><div><b>'+(state.staff.length-on)+'</b>not yet</div>';
+  var list = state.staff.filter(function(p){
+    if(q && lc(p.name).indexOf(q) < 0) return false;
+    if(fs !== 'all' && String(p.stores||'').split(',').indexOf(fs) < 0) return false;
+    if(fp !== 'all' && (p.position||'Other') !== fp) return false;
+    if(fo === 'on' && !sm[lc(p.name)]) return false; if(fo === 'off' && sm[lc(p.name)]) return false; return true; });
+  $('list').innerHTML = list.map(function(p){
+    var has = !!sm[lc(p.name)];
+    return '<div class="emp" data-id="'+p.id+'"><div class="main"><div class="nm">'+esc(p.name)+'</div><div class="meta">'+storeTags(p.stores)+esc(p.position||'Other')+(p.phone?' \u00B7 '+esc(p.phone):'')+'</div></div><span class="st '+(has?'on':'off')+'">'+(has?'\uD83D\uDD14 On':'not yet')+'</span><button class="small e-edit" type="button">Edit</button></div>';
+  }).join('') || '<p class="hint">'+(state.staff.length?'Nobody matches that search.':'No employees yet. Add some above, paste a list, or import from the rosters.')+'</p>';
+}
+function editRow(id){
+  var p = state.staff.find(function(x){ return String(x.id)===String(id); }); var el = document.querySelector('.emp[data-id="'+id+'"]'); if(!p||!el) return;
+  var st = String(p.stores||'').split(',');
+  el.style.display='block';
+  el.innerHTML = '<label>Name</label><input type="text" class="x-name" value="'+esc(p.name)+'"><div class="row"><div><label>Works at</label><div class="opt"><label><input type="checkbox" class="x-d"'+(st.indexOf('darien')>-1?' checked':'')+'><span>Darien</span></label><label><input type="checkbox" class="x-w"'+(st.indexOf('westmont')>-1?' checked':'')+'><span>Westmont</span></label></div></div><div><label>Position</label><select class="x-pos">'+POSITIONS.map(function(o){ return '<option'+((p.position||'Other')===o?' selected':'')+'>'+o+'</option>'; }).join('')+'</select></div><div><label>Phone</label><input type="tel" class="x-phone" value="'+esc(p.phone||'')+'"></div></div><div class="btns"><button class="pri small x-save" type="button">Save</button><button class="small x-cancel" type="button">Cancel</button><span class="x-note"></span><button class="del small x-del" type="button">Remove</button></div>';
+}
+async function saveRow(el){
+  var id = el.dataset.id, note = el.querySelector('.x-note'), name = el.querySelector('.x-name').value.trim();
+  var stores = []; if(el.querySelector('.x-d').checked) stores.push('darien'); if(el.querySelector('.x-w').checked) stores.push('westmont');
+  if(!name){ note.className='x-note err'; note.textContent='Name can\u2019t be blank.'; return; } if(!stores.length){ note.className='x-note err'; note.textContent='Pick at least one place.'; return; }
+  if(state.staff.some(function(p){ return String(p.id)!==String(id) && lc(p.name)===lc(name); })){ note.className='x-note err'; note.textContent='Someone with that name is already on the list.'; return; }
+  try{ await api('staff_directory?id=eq.'+id, { method:'PATCH', headers:{'Content-Type':'application/json',Prefer:'return=minimal'}, body: JSON.stringify({ name:name, stores:stores.join(','), position: el.querySelector('.x-pos').value, phone: el.querySelector('.x-phone').value.trim() || null }) }); await loadAll(); }
+  catch(e){ note.className='x-note err'; note.textContent=e.message; }
+}
+async function addOne(){
+  var name = $('aName').value.trim(), stores = selectedStores('aD','aW'), note = $('aNote');
+  var say = function(t,c){ note.className=c||''; note.textContent=t; };
+  if(!name) return say('Type a name.','err'); if(!stores) return say('Pick Darien, Westmont, or both.','err');
+  if(state.staff.some(function(p){ return lc(p.name)===lc(name); })) return say(name+' is already on the list.','err');
+  try{ await api('staff_directory', { method:'POST', headers:{'Content-Type':'application/json',Prefer:'return=minimal'}, body: JSON.stringify({ name:name, stores:stores, position:$('aPos').value, phone:$('aPhone').value.trim()||null }) });
+    $('aName').value=''; $('aPhone').value=''; say('Added '+name,'ok'); await loadAll(); }catch(e){ say(e.message,'err'); }
+}
+async function bulkAdd(){
+  var stores = selectedStores('bD','bW'), note = $('bNote'), say = function(t,c){ note.className=c||''; note.textContent=t; };
+  if(!stores) return say('Pick Darien, Westmont, or both.','err');
+  var have = {}; state.staff.forEach(function(p){ have[lc(p.name)] = 1; });
+  var rows = [], skipped = 0, seen = {};
+  $('bulk').value.split(/\r?\n/).forEach(function(line){
+    var parts = line.split(/[,\t]/).map(function(s){return s.trim();}); var name = parts[0]; if(!name) return;
+    if(have[lc(name)] || seen[lc(name)]){ skipped++; return; } seen[lc(name)] = 1;
+    var pos = POSITIONS.filter(function(p){ return lc(p)===lc(parts[1]); })[0] || $('bPos').value;
+    rows.push({ name:name, stores:stores, position:pos });
+  });
+  if(!rows.length) return say(skipped ? 'Everyone in that list is already here.' : 'Nothing to add.', 'err');
+  try{ await api('staff_directory?on_conflict=name', { method:'POST', headers:{'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify(rows) });
+    $('bulk').value=''; say('Added '+rows.length+(skipped?', skipped '+skipped+' already here':''),'ok'); await loadAll(); }catch(e){ say(e.message,'err'); }
+}
+async function importRosters(){
+  var note = $('iNote'), say = function(t,c){ note.className=c||''; note.textContent=t; }; say('Reading both rosters\u2026');
+  var cfg = { darien:{ add:'darien_roster_additions', rem:'darien_roster_removed' }, westmont:{ add:'roster_additions', rem:'roster_removed' } };
+  var found = {};                                         // lower name -> {name, stores:{}, roles:[]}
+  try{
+    for(var app in cfg){
+      var add = await api(cfg[app].add + '?select=name,roles_json,is_salaried,role_label').then(function(r){return r.json();}).catch(function(){return [];});
+      var rem = await api(cfg[app].rem + '?select=name').then(function(r){return r.json();}).catch(function(){return [];});
+      var removed = {}; rem.forEach(function(r){ removed[lc(r.name)] = 1; });
+      var people = {};                                    // name -> roles
+      var seed = ROSTER_SEED[app]; Object.keys(seed.roster).forEach(function(n){ people[n] = seed.roster[n].slice(); }); seed.salaried.forEach(function(n){ people[n] = ['Manager']; });
+      add.forEach(function(p){ var roles=[]; try{ roles = JSON.parse(p.roles_json||'[]'); }catch(e){} if(p.is_salaried) roles = ['Manager']; people[p.name] = roles; });
+      Object.keys(people).forEach(function(n){ if(removed[lc(n)]) return; var f = found[lc(n)] || (found[lc(n)] = { name:n, stores:{}, roles:[] }); f.stores[app] = 1; f.roles = f.roles.concat(people[n]); });
+    }
+    var have = {}; state.staff.forEach(function(p){ have[lc(p.name)] = 1; });
+    var rows = Object.keys(found).filter(function(k){ return !have[k]; }).map(function(k){ var f = found[k]; return { name:f.name, stores:Object.keys(f.stores).join(','), position:posFromRoles(f.roles) }; });
+    if(!rows.length) return say('Everyone from both rosters is already here.','ok');
+    if(!confirm('Add '+rows.length+' people from the rosters to the employee list?')) return say('');
+    await api('staff_directory?on_conflict=name', { method:'POST', headers:{'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify(rows) });
+    say('Added '+rows.length+' people','ok'); await loadAll();
+  }catch(e){ say(e.message,'err'); }
+}
+
+/* ---------------- reminders ---------------- */
 function ruleCard(r){
   var days = String(r.days||'').split(',').map(function(s){return s.trim();});
   var drawerKind = r.kind==='drawer_open' || r.kind==='drawer_close';
+  var aud = String(r.audience||'managers').split(',').map(lc);
   return '<div class="card'+(r.active?'':' off')+'" data-id="'+r.id+'">'
    + '<div class="head"><input type="text" class="f-name" value="'+esc(r.name)+'"><label class="toggle"><input type="checkbox" class="f-active"'+(r.active?' checked':'')+'> On</label></div>'
    + '<div class="row"><div><label>Store</label><select class="f-store"><option value="darien"'+(r.store==='darien'?' selected':'')+'>Darien</option><option value="westmont"'+(r.store==='westmont'?' selected':'')+'>Westmont</option></select></div>'
    + '<div><label>What it checks</label><select class="f-kind">'+Object.keys(KINDS).map(function(k){return '<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+KINDS[k]+'</option>';}).join('')+'</select></div>'
    + '<div><label>Starts at</label><input type="time" class="f-time" value="'+esc(String(r.at_time).slice(0,5))+'"><div class="hint">Chicago time</div></div></div>'
-   + '<label>On these days</label><div class="days">'+DAYS.map(function(d){ return '<label><input type="checkbox" class="f-day" value="'+d+'"'+(days.indexOf(d)>-1?' checked':'')+'><span>'+d+'</span></label>'; }).join('')+'</div>'
+   + '<label>On these days</label><div class="opt">'+DAYS.map(function(d){ return '<label><input type="checkbox" class="f-day" value="'+d+'"'+(days.indexOf(d)>-1?' checked':'')+'><span>'+d+'</span></label>'; }).join('')+'</div>'
    + '<div class="row"><div><label>Keep checking for (minutes)</label><input type="number" class="f-window" value="'+esc(r.window_minutes)+'" min="5"><div class="hint">after the start time, then it gives up</div></div>'
    + '<div><label>Repeat every (minutes)</label><input type="number" class="f-repeat" value="'+esc(r.repeat_minutes)+'" min="5"></div>'
    + '<div><label>At most this many</label><input type="number" class="f-max" value="'+esc(r.max_sends)+'" min="1"></div></div>'
-   + '<div class="row"><div><label>Who gets it</label><input type="text" class="f-aud" value="'+esc(r.audience)+'"><div class="hint">managers, staff, all, or names like: Ely, Brett</div></div>'
-   + (drawerKind ? '<div><label>Drawers that must be counted</label><input type="text" class="f-drawers" value="'+esc(r.drawers||DEFAULT_DRAWERS[r.store]||'')+'"><div class="hint">exactly as named in the drawer app, separated by commas</div></div>' : '')+'</div>'
+   + '<label>Who gets it</label><input type="text" class="f-aud" value="'+esc(r.audience)+'"><div class="chips">'+AUD_CHIPS.map(function(c){ return '<button type="button" class="chip aud-chip'+(aud.indexOf(lc(c[0]))>-1?' on':'')+'" data-t="'+esc(c[0])+'">'+c[1]+'</button>'; }).join('')+'</div><div class="hint">Tap to add or remove. You can also type names, like: Ely, Brett</div>'
+   + (drawerKind ? '<div class="drawerbox"><label>Drawers that must be counted</label><input type="text" class="f-drawers" value="'+esc(r.drawers||DEFAULT_DRAWERS[r.store]||'')+'"><div class="hint">exactly as named in the drawer app, separated by commas</div></div>' : '')
    + '<label>Notification title</label><input type="text" class="f-title" value="'+esc(r.title)+'">'
    + '<label>Message</label><textarea class="f-msg">'+esc(r.message)+'</textarea><div class="hint">{missing} becomes the list of what\u2019s not done yet.</div>'
    + '<div class="btns"><button class="pri s-save" type="button">Save</button><span class="s-note"></span><button class="del s-del" type="button">Delete</button></div></div>';
 }
+function renderRules(){ $('rules').innerHTML = state.rulesErr ? '<p class="err">Could not load reminders: '+esc(state.rulesErr)+'</p>' : (state.rules.map(ruleCard).join('') || '<p class="hint">No reminders yet.</p>'); }
 function readCard(card){
-  var q=function(c){ return card.querySelector(c); };
-  var kind = q('.f-kind').value, dr = q('.f-drawers');
+  var q=function(c){ return card.querySelector(c); }, kind = q('.f-kind').value, dr = q('.f-drawers');
   var days = Array.prototype.slice.call(card.querySelectorAll('.f-day:checked')).map(function(x){return x.value;});
   return { name:q('.f-name').value.trim(), active:q('.f-active').checked, store:q('.f-store').value, kind:kind, at_time:q('.f-time').value, days:days.join(','),
     window_minutes:parseInt(q('.f-window').value,10), repeat_minutes:parseInt(q('.f-repeat').value,10), max_sends:parseInt(q('.f-max').value,10), audience:q('.f-aud').value.trim()||'managers',
-    drawers: (dr && (kind==='drawer_open'||kind==='drawer_close') && dr.value.trim()) ? dr.value.trim() : null, title:q('.f-title').value.trim(), message:q('.f-msg').value.trim() };
+    drawers:(dr && (kind==='drawer_open'||kind==='drawer_close') && dr.value.trim()) ? dr.value.trim() : null, title:q('.f-title').value.trim(), message:q('.f-msg').value.trim() };
 }
 function invalid(b){
   if(!b.name) return 'Give it a name.'; if(!/^\d{2}:\d{2}$/.test(b.at_time||'')) return 'Pick a start time.'; if(!b.days) return 'Pick at least one day.';
   if(!(b.window_minutes>=5)||!(b.repeat_minutes>=5)||!(b.max_sends>=1)) return 'Minutes and the maximum need to be numbers (5 or more).'; if(!b.title||!b.message) return 'Title and message can\u2019t be blank.'; return '';
 }
-async function load(){
-  try{
-    var res = await Promise.all([ api('reminder_rules?order=id.asc').then(function(r){return r.json();}), api('push_subscriptions?select=id,who,role,stores,created_at&order=who.asc').then(function(r){return r.json();}), api('reminder_log?select=run_date,sends,last_sent_at,reminder_rules(name)&order=last_sent_at.desc.nullslast&limit=12').then(function(r){return r.json();}) ]);
-    $('rules').innerHTML = res[0].map(ruleCard).join('') || '<p class="hint">No reminders yet.</p>';
-    $('people').innerHTML = res[1].length ? '<table><tr><th>Name</th><th>Role</th><th>Stores</th><th></th></tr>'+res[1].map(function(p){ return '<tr><td>'+esc(p.who)+'</td><td>'+esc(p.role||'')+'</td><td>'+esc(p.stores)+'</td><td><button class="s-rm" data-id="'+p.id+'" type="button" aria-label="Remove">✕</button></td></tr>'; }).join('')+'</table>' : '<p class="hint">Nobody has turned reminders on yet. Send people to <b>/alerts/</b>.</p>';
-    $('log').innerHTML = res[2].length ? '<table><tr><th>Reminder</th><th>Day</th><th>Sent</th><th>Last</th></tr>'+res[2].map(function(l){ return '<tr><td>'+esc(l.reminder_rules&&l.reminder_rules.name||'')+'</td><td>'+esc(l.run_date)+'</td><td>'+esc(l.sends)+'x</td><td>'+(l.last_sent_at?new Date(l.last_sent_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</td></tr>'; }).join('')+'</table>' : '<p class="hint">Nothing has been sent yet.</p>';
-  }catch(e){ $('rules').innerHTML = '<p class="err">Could not load: '+esc(e.message)+'</p>'; }
+function toggleAud(card, token){
+  var inp = card.querySelector('.f-aud'); var cur = inp.value.split(',').map(function(s){return s.trim();}).filter(Boolean);
+  if(token==='all'){ cur = lc(inp.value)==='all' ? ['managers'] : ['all']; }
+  else { cur = cur.filter(function(x){ return lc(x)!=='all'; }); var i = cur.map(lc).indexOf(lc(token)); if(i>-1) cur.splice(i,1); else cur.push(token); if(!cur.length) cur=['managers']; }
+  inp.value = cur.join(', '); var low = cur.map(lc);
+  Array.prototype.forEach.call(card.querySelectorAll('.aud-chip'), function(b){ b.classList.toggle('on', low.indexOf(lc(b.dataset.t))>-1); });
 }
+
+/* ---------------- activity ---------------- */
+function renderActivity(){
+  $('people').innerHTML = state.subs.length ? '<table><tr><th>Name</th><th>Position</th><th>Stores</th><th></th></tr>'+state.subs.map(function(p){ return '<tr><td>'+esc(p.who)+'</td><td>'+esc(p.position||p.role||'')+'</td><td>'+esc(p.stores)+'</td><td><button class="small s-rm" data-id="'+p.id+'" type="button" aria-label="Remove">\u2715</button></td></tr>'; }).join('')+'</table>' : '<p class="hint">Nobody has turned reminders on yet. Send people to <b>/alerts/</b>.</p>';
+  $('log').innerHTML = state.log.length ? '<table><tr><th>Reminder</th><th>Day</th><th>Sent</th><th>Last</th></tr>'+state.log.map(function(l){ return '<tr><td>'+esc(l.reminder_rules&&l.reminder_rules.name||'')+'</td><td>'+esc(l.run_date)+'</td><td>'+esc(l.sends)+'x</td><td>'+(l.last_sent_at?new Date(l.last_sent_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</td></tr>'; }).join('')+'</table>' : '<p class="hint">Nothing has been sent yet.</p>';
+}
+
+/* ---------------- events ---------------- */
+function showTab(name){ ['Emp','Rem','Act'].forEach(function(k){ $('p'+k).hidden = k!==name; $('t'+k).classList.toggle('on', k===name); }); }
+$('tEmp').addEventListener('click', function(){ showTab('Emp'); }); $('tRem').addEventListener('click', function(){ showTab('Rem'); }); $('tAct').addEventListener('click', function(){ showTab('Act'); });
+['q','fStore','fPos','fOn'].forEach(function(id){ $(id).addEventListener('input', renderStaff); $(id).addEventListener('change', renderStaff); });
+$('aSave').addEventListener('click', addOne); $('bGo').addEventListener('click', bulkAdd); $('iGo').addEventListener('click', importRosters);
 document.addEventListener('click', async function(e){
-  var t = e.target, card = t.closest && t.closest('.card');
+  var t = e.target, card = t.closest && t.closest('.card'), emp = t.closest && t.closest('.emp');
+  if(t.classList.contains('e-edit')) return editRow(emp.dataset.id);
+  if(t.classList.contains('x-cancel')) return renderStaff();
+  if(t.classList.contains('x-save')) return saveRow(emp);
+  if(t.classList.contains('x-del')){ var nm = emp.querySelector('.x-name').value; if(!confirm('Remove '+nm+' from the employee list?')) return; try{ await api('staff_directory?id=eq.'+emp.dataset.id, { method:'DELETE' }); await loadAll(); }catch(err){ alert(err.message); } return; }
+  if(t.classList.contains('aud-chip')) return toggleAud(card, t.dataset.t);
   if(t.classList.contains('s-save')){
     var b = readCard(card), note = card.querySelector('.s-note'), bad = invalid(b);
     if(bad){ note.className='s-note err'; note.textContent=bad; return; }
@@ -111,28 +276,35 @@ document.addEventListener('click', async function(e){
     catch(err){ note.className='s-note err'; note.textContent=err.message; }
   } else if(t.classList.contains('s-del')){
     if(!confirm('Delete this reminder?')) return;
-    try{ await api('reminder_rules?id=eq.'+card.dataset.id, { method:'DELETE' }); await load(); }catch(err){ alert(err.message); }
+    try{ await api('reminder_rules?id=eq.'+card.dataset.id, { method:'DELETE' }); await loadAll(); }catch(err){ alert(err.message); }
   } else if(t.classList.contains('s-rm')){
-    if(!confirm('Remove this person\u2019s reminders?')) return;
-    try{ await api('push_subscriptions?id=eq.'+t.dataset.id, { method:'DELETE' }); await load(); }catch(err){ alert(err.message); }
+    if(!confirm('Remove this phone from reminders?')) return;
+    try{ await api('push_subscriptions?id=eq.'+t.dataset.id, { method:'DELETE' }); await loadAll(); }catch(err){ alert(err.message); }
   }
 });
-document.addEventListener('change', function(e){           // changing the store or type refreshes the drawer-list box
+document.addEventListener('change', function(e){
   var t = e.target; if(!t.classList || !(t.classList.contains('f-kind')||t.classList.contains('f-store'))) return;
-  var card = t.closest('.card'); var kind = card.querySelector('.f-kind').value, store = card.querySelector('.f-store').value; var drawerKind = kind==='drawer_open'||kind==='drawer_close';
-  var dr = card.querySelector('.f-drawers'), rows = card.querySelectorAll('.row')[2];
-  if(drawerKind && !dr){ var d=document.createElement('div'); d.innerHTML='<label>Drawers that must be counted</label><input type="text" class="f-drawers" value="'+DEFAULT_DRAWERS[store]+'"><div class="hint">exactly as named in the drawer app, separated by commas</div>'; rows.appendChild(d); }
-  else if(drawerKind && dr && t.classList.contains('f-store')) dr.value = DEFAULT_DRAWERS[store];
-  else if(!drawerKind && dr) dr.parentNode.remove();
+  var card = t.closest('.card'), kind = card.querySelector('.f-kind').value, store = card.querySelector('.f-store').value, dk = kind==='drawer_open'||kind==='drawer_close';
+  var dr = card.querySelector('.f-drawers'), box = card.querySelector('.drawerbox');
+  if(dk && !dr){ var d=document.createElement('div'); d.className='drawerbox'; d.innerHTML='<label>Drawers that must be counted</label><input type="text" class="f-drawers" value="'+DEFAULT_DRAWERS[store]+'"><div class="hint">exactly as named in the drawer app, separated by commas</div>'; card.querySelector('.f-title').previousElementSibling.before(d); }
+  else if(dk && dr && t.classList.contains('f-store')) dr.value = DEFAULT_DRAWERS[store];
+  else if(!dk && box) box.remove();
 });
 $('addRule').addEventListener('click', async function(){
-  try{ await api('reminder_rules', { method:'POST', headers:{'Content-Type':'application/json',Prefer:'return=minimal'}, body: JSON.stringify({ name:'New reminder', store:'darien', kind:'time', at_time:'09:00', days:'Mon,Tue,Wed,Thu,Fri,Sat,Sun', window_minutes:60, repeat_minutes:15, max_sends:1, audience:'managers', title:'Reminder', message:'Type your reminder here.', active:false }) }); await load(); window.scrollTo(0, document.body.scrollHeight); }
+  try{ await api('reminder_rules', { method:'POST', headers:{'Content-Type':'application/json',Prefer:'return=minimal'}, body: JSON.stringify({ name:'New reminder', store:'darien', kind:'time', at_time:'09:00', days:'Mon,Tue,Wed,Thu,Fri,Sat,Sun', window_minutes:60, repeat_minutes:15, max_sends:1, audience:'managers', title:'Reminder', message:'Type your reminder here.', active:false }) }); await loadAll(); showTab('Rem'); window.scrollTo(0, document.body.scrollHeight); }
   catch(err){ alert(err.message); }
 });
-function unlock(){ $('gate').hidden = true; $('app').hidden = false; load(); }
-$('pinGo').addEventListener('click', function(){ if($('pin').value === ADMIN_PIN){ sessionStorage.setItem('zalerts_admin','1'); unlock(); } else { $('pinErr').textContent='Wrong PIN'; $('pin').value=''; } });
+function unlock(){
+  $('gate').hidden = true; $('app').hidden = false; fillSelect($('aPos')); fillSelect($('bPos'));
+  $('fPos').innerHTML = '<option value="all">Any position</option>' + POSITIONS.map(function(p){ return '<option>'+p+'</option>'; }).join('');
+  var def = ctx.app==='westmont' ? 'aW' : 'aD'; $(def).checked = true; $(def==='aW'?'bW':'bD').checked = true;
+  loadAll();
+}
+function tryPin(v){ if(v === ADMIN_PIN){ try{ sessionStorage.setItem('zalerts_admin_v2','1'); }catch(e){} unlock(); return true; } return false; }
+$('pinGo').addEventListener('click', function(){ if(!tryPin($('pin').value)){ $('pinErr').textContent='Wrong PIN'; $('pin').value=''; } });
 $('pin').addEventListener('keydown', function(e){ if(e.key==='Enter') $('pinGo').click(); });
-if(sessionStorage.getItem('zalerts_admin')==='1') unlock();
+var already = false; try{ already = sessionStorage.getItem('zalerts_admin_v2')==='1'; }catch(e){}
+if(already) unlock();
 </script>
 </body>
 </html>

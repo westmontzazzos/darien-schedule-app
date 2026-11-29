@@ -4694,6 +4694,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <button class="nav-btn" onclick="showTab('hitlist',this)">Heat Map</button>
     <button class="nav-btn" onclick="showTab('timeoff',this)">Time Off</button>
     <button class="nav-btn" onclick="showTab('forms',this)">📋 Forms</button>
+    <button class="nav-btn" id="admin-nav-btn" style="display:none" onclick="showTab('admin',this)">🔐 Admin</button>
     <button class="nav-btn" id="update-nav-btn" onclick="showTab('update',this)">⬆ Update</button>
   </div>
 </nav>
@@ -4932,6 +4933,10 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- TIME OFF -->
+<div id="tab-admin" class="main" style="display:none">
+  <iframe id="admin-frame" title="Admin" style="width:100%;height:calc(100vh - 170px);min-height:480px;border:0;border-radius:12px;background:#f8f7f5;"></iframe>
+</div>
+
 <div id="tab-timeoff" class="main" style="display:none">
   <div class="report-header">
     <div class="report-title">TIME OFF</div>
@@ -6056,8 +6061,9 @@ function submitTimeOffRequest() {
 }
 
 function showTab(tab, btn) {
+  if(tab === 'admin' && !isAdminUser()) return;     // owners only
   currentTab = tab;
-  ['runsheets','schedule','private','hitlist','update','rules','drawer','timeoff','forms'].forEach(t => {
+  ['runsheets','schedule','private','hitlist','update','rules','drawer','timeoff','forms','admin'].forEach(t => {
     document.getElementById('tab-'+t).style.display = t===tab ? 'block' : 'none';
   });
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -6067,6 +6073,7 @@ function showTab(tab, btn) {
   if(tab==='schedule') { if(_schedShowingCalendar) renderScheduleCalendar(); else renderSchedule(); }
   if(tab==='hitlist') renderHitList();
   if(tab==='drawer') renderDrawerTab();
+  if(tab==='admin') loadAdminFrame();
   if(tab==='update') {
     // Lock update tab every time you navigate to it
     document.getElementById('update-lock').style.display='flex';
@@ -8485,6 +8492,7 @@ function setIdentityCustom() {
 }
 function setIdentity(name) {
   localStorage.setItem('zp_user_name', name);
+  refreshAdminVisibility();
   var modal = document.getElementById('identity-modal');
   if(modal) modal.style.display='none';
   setTimeout(checkDomsNotes, 500);
@@ -8495,6 +8503,24 @@ function setIdentity(name) {
 function getCurrentUser() {
   return localStorage.getItem('zp_user_name') || 'Unknown';
 }
+
+// ---- Admin (owners only): employees + reminders. The tab only exists for Ely, Dom and Mike; the page inside asks for the admin PIN. ----
+var ADMIN_OWNERS = ['ely','dom','dominic','mike b','mike'];
+var ADMIN_URL = '/alerts/admin.html';
+function isAdminUser() { return ADMIN_OWNERS.indexOf(String(getCurrentUser() || '').trim().toLowerCase()) > -1; }
+function refreshAdminVisibility() {
+  var on = isAdminUser();
+  var b = document.getElementById('admin-nav-btn'); if(b) b.style.display = on ? '' : 'none';
+  var t = document.getElementById('admin-home-tile'); if(t) t.style.display = on ? '' : 'none';
+  if(!on && typeof currentTab !== 'undefined' && currentTab === 'admin') { showTab('runsheets', document.querySelector('.nav-btn')); }
+}
+function loadAdminFrame() {
+  var f = document.getElementById('admin-frame'); if(!f) return;
+  var who = getCurrentUser();
+  if(f.getAttribute('data-who') !== who) { f.src = ADMIN_URL + '?embedded=1#app=darien&who=' + encodeURIComponent(who); f.setAttribute('data-who', who); }
+}
+document.addEventListener('DOMContentLoaded', refreshAdminVisibility);
+window.addEventListener('load', refreshAdminVisibility);
 
 // Manager Messages — ported from Westmont. A message thread stays open
 // until the ORIGINAL SENDER confirms it resolved, not when the recipient

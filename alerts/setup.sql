@@ -1,10 +1,11 @@
--- Zazzo's Alerts: one-time setup. Paste ALL of this into the Supabase SQL editor and press Run.
--- Safe to run twice: it never overwrites anything.
+-- Zazzo's Alerts + Admin: one-time setup. Paste ALL of this into the Supabase SQL editor and press Run.
+-- Safe to run twice (even if you ran the earlier version): it never overwrites anything.
 
 create table if not exists push_subscriptions (
   id bigserial primary key,
   who text not null,
   role text not null default 'staff',
+  position text,
   stores text not null default 'darien',
   endpoint text not null unique,
   p256dh text not null,
@@ -41,10 +42,23 @@ create table if not exists reminder_log (
   unique (rule_id, run_date)
 );
 
+alter table push_subscriptions add column if not exists position text;
+
+create table if not exists staff_directory (
+  id bigserial primary key,
+  name text not null unique,
+  stores text not null default 'darien',
+  position text,
+  phone text,
+  active boolean not null default true,
+  created_at timestamptz default now()
+);
+
+alter table staff_directory disable row level security;
 alter table push_subscriptions disable row level security;
 alter table reminder_rules disable row level security;
 alter table reminder_log disable row level security;
-grant select, insert, update, delete on push_subscriptions, reminder_rules, reminder_log to anon;
+grant select, insert, update, delete on push_subscriptions, reminder_rules, reminder_log, staff_directory to anon;
 grant usage, select on all sequences in schema public to anon;
 
 -- the six starter reminders (edit them any time on the Manage Alerts page)
