@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Zazzo's Alerts — manage</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{ --red:#E31010; --black:#0D0D0D; --off:#F8F7F5; --g2:#E2E0DC; --g6:#6B6660; --g8:#2D2926; --green:#1c8c4b; }
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--off); color:var(--g8); font-family:'DM Sans',Arial,sans-serif; }
+.top{ background:var(--black); color:#fff; padding:calc(14px + env(safe-area-inset-top,0px)) 16px 12px; display:flex; align-items:center; gap:10px; }
+.top img{ width:34px; height:34px; border-radius:8px; } .top h1{ font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:26px; letter-spacing:.08em; margin:0; }
+.wrap{ max-width:760px; margin:0 auto; padding:14px 14px 60px; }
+h2{ font-family:'Bebas Neue',sans-serif; font-weight:400; letter-spacing:.07em; font-size:22px; margin:22px 0 8px; }
+.card{ background:#fff; border:1px solid var(--g2); border-radius:14px; padding:14px; margin-bottom:12px; }
+.card.off{ opacity:.6; }
+.row{ display:flex; gap:10px; flex-wrap:wrap; } .row > div{ flex:1 1 140px; min-width:0; }
+label{ display:block; font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--g6); margin:10px 0 4px; }
+input[type=text],input[type=time],input[type=number],select,textarea{ width:100%; font:500 16px 'DM Sans',sans-serif; padding:9px; border:1px solid #ccc; border-radius:8px; background:#fff; }
+textarea{ min-height:62px; resize:vertical; }
+.days{ display:flex; gap:5px; flex-wrap:wrap; } .days label{ margin:0; text-transform:none; letter-spacing:0; font-size:14px; color:var(--g8); font-weight:600; }
+.days input{ position:absolute; opacity:0; } .days span{ display:inline-block; padding:7px 9px; border:2px solid var(--g2); border-radius:8px; min-width:46px; text-align:center; }
+.days input:checked + span{ border-color:var(--red); background:#fff0f0; color:var(--red); }
+.hint{ font-size:12px; color:var(--g6); margin-top:3px; line-height:1.35; }
+.btns{ display:flex; gap:8px; margin-top:12px; align-items:center; }
+button{ font:600 15px 'DM Sans',sans-serif; padding:10px 16px; border-radius:10px; border:2px solid var(--g2); background:#fff; color:var(--g8); }
+button.pri{ background:var(--red); border-color:var(--red); color:#fff; } button.del{ color:var(--red); margin-left:auto; }
+.ok{ color:var(--green); font-weight:600; font-size:14px; } .err{ color:var(--red); font-weight:600; font-size:14px; }
+.toggle{ display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--g8); margin:0; }
+.toggle input{ width:20px; height:20px; }
+.head{ display:flex; align-items:center; gap:10px; } .head input[type=text]{ font-weight:600; font-size:17px; }
+table{ width:100%; border-collapse:collapse; font-size:14px; background:#fff; border:1px solid var(--g2); border-radius:10px; overflow:hidden; } td,th{ padding:8px 10px; border-bottom:1px solid #eee; text-align:left; } th{ background:#f3f2f0; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--g6); }
+.gate{ position:fixed; inset:0; background:var(--black); display:flex; align-items:center; justify-content:center; z-index:50; padding:24px; }
+.gate div{ width:100%; max-width:320px; text-align:center; color:#fff; } .gate input{ width:100%; font:600 24px 'DM Sans',sans-serif; text-align:center; letter-spacing:.3em; padding:14px; border-radius:12px; border:2px solid #444; background:#1a1a1a; color:#fff; }
+.gate button{ width:100%; margin-top:12px; background:var(--red); border-color:var(--red); color:#fff; padding:14px; }
+[hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><div><h2 style="color:#fff">MANAGE ALERTS</h2><input id="pin" type="password" inputmode="numeric" maxlength="6" aria-label="PIN"><button id="pinGo" type="button">Open</button><p id="pinErr" class="err"></p></div></div>
+<div class="top"><img src="icon-192.png" alt=""><h1>MANAGE ALERTS</h1></div>
+<div class="wrap" id="app" hidden>
+  <p class="hint">Each reminder below checks your real data every 5 minutes. When something isn't done it sends a notification, and sends it again every few minutes until it IS done.</p>
+  <h2>REMINDERS</h2>
+  <div id="rules"></div>
+  <button id="addRule" type="button">➕ Add a reminder</button>
+  <h2>PEOPLE WHO HAVE REMINDERS ON</h2>
+  <div id="people"></div>
+  <h2>LAST SENT</h2>
+  <div id="log"></div>
+</div>
+<script>
+var SUPABASE_URL = 'https://bkrgefddyculihfdhjwb.supabase.co';
+var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJrcmdlZmRkeWN1bGloZmRoandiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzNzM0ODEsImV4cCI6MjA5NTk0OTQ4MX0.YhIsgS3IkRyTSeVG011EPqhZvX0UbR-tXcCLGoOSMEI';
+var ADMIN_PIN = '1043';
+var DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var KINDS = { drawer_open:'Drawers not counted yet (opening)', drawer_close:'Drawers not closed out', schedule_week:'Next week\u2019s schedule not finished', time:'Plain reminder at a set time' };
+var DEFAULT_DRAWERS = { darien:'Bar,Cashier,Safe', westmont:'Cashier 5,Cashier 8,Bar 9,Bar 12,Manager 3,Safe' };
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function H(extra){ return Object.assign({ apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }, extra||{}); }
+async function api(path, opts){ var r = await fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, opts||{}, { headers: H((opts&&opts.headers)||{}) })); if(!r.ok){ var t=''; try{ t=await r.text(); }catch(e){} throw new Error('HTTP '+r.status+(r.status===404?' (the Supabase setup hasn\u2019t been run yet)':'')+' '+t.slice(0,120)); } return r; }
+
+function ruleCard(r){
+  var days = String(r.days||'').split(',').map(function(s){return s.trim();});
+  var drawerKind = r.kind==='drawer_open' || r.kind==='drawer_close';
+  return '<div class="card'+(r.active?'':' off')+'" data-id="'+r.id+'">'
+   + '<div class="head"><input type="text" class="f-name" value="'+esc(r.name)+'"><label class="toggle"><input type="checkbox" class="f-active"'+(r.active?' checked':'')+'> On</label></div>'
+   + '<div class="row"><div><label>Store</label><select class="f-store"><option value="darien"'+(r.store==='darien'?' selected':'')+'>Darien</option><option value="westmont"'+(r.store==='westmont'?' selected':'')+'>Westmont</option></select></div>'
+   + '<div><label>What it checks</label><select class="f-kind">'+Object.keys(KINDS).map(function(k){return '<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+KINDS[k]+'</option>';}).join('')+'</select></div>'
+   + '<div><label>Starts at</label><input type="time" class="f-time" value="'+esc(String(r.at_time).slice(0,5))+'"><div class="hint">Chicago time</div></div></div>'
+   + '<label>On these days</label><div class="days">'+DAYS.map(function(d){ return '<label><input type="checkbox" class="f-day" value="'+d+'"'+(days.indexOf(d)>-1?' checked':'')+'><span>'+d+'</span></label>'; }).join('')+'</div>'
+   + '<div class="row"><div><label>Keep checking for (minutes)</label><input type="number" class="f-window" value="'+esc(r.window_minutes)+'" min="5"><div class="hint">after the start time, then it gives up</div></div>'
+   + '<div><label>Repeat every (minutes)</label><input type="number" class="f-repeat" value="'+esc(r.repeat_minutes)+'" min="5"></div>'
+   + '<div><label>At most this many</label><input type="number" class="f-max" value="'+esc(r.max_sends)+'" min="1"></div></div>'
+   + '<div class="row"><div><label>Who gets it</label><input type="text" class="f-aud" value="'+esc(r.audience)+'"><div class="hint">managers, staff, all, or names like: Ely, Brett</div></div>'
+   + (drawerKind ? '<div><label>Drawers that must be counted</label><input type="text" class="f-drawers" value="'+esc(r.drawers||DEFAULT_DRAWERS[r.store]||'')+'"><div class="hint">exactly as named in the drawer app, separated by commas</div></div>' : '')+'</div>'
+   + '<label>Notification title</label><input type="text" class="f-title" value="'+esc(r.title)+'">'
+   + '<label>Message</label><textarea class="f-msg">'+esc(r.message)+'</textarea><div class="hint">{missing} becomes the list of what\u2019s not done yet.</div>'
+   + '<div class="btns"><button class="pri s-save" type="button">Save</button><span class="s-note"></span><button class="del s-del" type="button">Delete</button></div></div>';
+}
+function readCard(card){
+  var q=function(c){ return card.querySelector(c); };
+  var kind = q('.f-kind').value, dr = q('.f-drawers');
+  var days = Array.prototype.slice.call(card.querySelectorAll('.f-day:checked')).map(function(x){return x.value;});
+  return { name:q('.f-name').value.trim(), active:q('.f-active').checked, store:q('.f-store').value, kind:kind, at_time:q('.f-time').value, days:days.join(','),
+    window_minutes:parseInt(q('.f-window').value,10), repeat_minutes:parseInt(q('.f-repeat').value,10), max_sends:parseInt(q('.f-max').value,10), audience:q('.f-aud').value.trim()||'managers',
+    drawers: (dr && (kind==='drawer_open'||kind==='drawer_close') && dr.value.trim()) ? dr.value.trim() : null, title:q('.f-title').value.trim(), message:q('.f-msg').value.trim() };
+}
+function invalid(b){
+  if(!b.name) return 'Give it a name.'; if(!/^\d{2}:\d{2}$/.test(b.at_time||'')) return 'Pick a start time.'; if(!b.days) return 'Pick at least one day.';
+  if(!(b.window_minutes>=5)||!(b.repeat_minutes>=5)||!(b.max_sends>=1)) return 'Minutes and the maximum need to be numbers (5 or more).'; if(!b.title||!b.message) return 'Title and message can\u2019t be blank.'; return '';
+}
+async function load(){
+  try{
+    var res = await Promise.all([ api('reminder_rules?order=id.asc').then(function(r){return r.json();}), api('push_subscriptions?select=id,who,role,stores,created_at&order=who.asc').then(function(r){return r.json();}), api('reminder_log?select=run_date,sends,last_sent_at,reminder_rules(name)&order=last_sent_at.desc.nullslast&limit=12').then(function(r){return r.json();}) ]);
+    $('rules').innerHTML = res[0].map(ruleCard).join('') || '<p class="hint">No reminders yet.</p>';
+    $('people').innerHTML = res[1].length ? '<table><tr><th>Name</th><th>Role</th><th>Stores</th><th></th></tr>'+res[1].map(function(p){ return '<tr><td>'+esc(p.who)+'</td><td>'+esc(p.role||'')+'</td><td>'+esc(p.stores)+'</td><td><button class="s-rm" data-id="'+p.id+'" type="button" aria-label="Remove">✕</button></td></tr>'; }).join('')+'</table>' : '<p class="hint">Nobody has turned reminders on yet. Send people to <b>/alerts/</b>.</p>';
+    $('log').innerHTML = res[2].length ? '<table><tr><th>Reminder</th><th>Day</th><th>Sent</th><th>Last</th></tr>'+res[2].map(function(l){ return '<tr><td>'+esc(l.reminder_rules&&l.reminder_rules.name||'')+'</td><td>'+esc(l.run_date)+'</td><td>'+esc(l.sends)+'x</td><td>'+(l.last_sent_at?new Date(l.last_sent_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</td></tr>'; }).join('')+'</table>' : '<p class="hint">Nothing has been sent yet.</p>';
+  }catch(e){ $('rules').innerHTML = '<p class="err">Could not load: '+esc(e.message)+'</p>'; }
+}
+document.addEventListener('click', async function(e){
+  var t = e.target, card = t.closest && t.closest('.card');
+  if(t.classList.contains('s-save')){
+    var b = readCard(card), note = card.querySelector('.s-note'), bad = invalid(b);
+    if(bad){ note.className='s-note err'; note.textContent=bad; return; }
+    try{ await api('reminder_rules?id=eq.'+card.dataset.id, { method:'PATCH', headers:{'Content-Type':'application/json',Prefer:'return=minimal'}, body: JSON.stringify(b) }); card.classList.toggle('off', !b.active); note.className='s-note ok'; note.textContent='Saved'; }
+    catch(err){ note.className='s-note err'; note.textContent=err.message; }
+  } else if(t.classList.contains('s-del')){
+    if(!confirm('Delete this reminder?')) return;
+    try{ await api('reminder_rules?id=eq.'+card.dataset.id, { method:'DELETE' }); await load(); }catch(err){ alert(err.message); }
+  } else if(t.classList.contains('s-rm')){
+    if(!confirm('Remove this person\u2019s reminders?')) return;
+    try{ await api('push_subscriptions?id=eq.'+t.dataset.id, { method:'DELETE' }); await load(); }catch(err){ alert(err.message); }
+  }
+});
+document.addEventListener('change', function(e){           // changing the store or type refreshes the drawer-list box
+  var t = e.target; if(!t.classList || !(t.classList.contains('f-kind')||t.classList.contains('f-store'))) return;
+  var card = t.closest('.card'); var kind = card.querySelector('.f-kind').value, store = card.querySelector('.f-store').value; var drawerKind = kind==='drawer_open'||kind==='drawer_close';
+  var dr = card.querySelector('.f-drawers'), rows = card.querySelectorAll('.row')[2];
+  if(drawerKind && !dr){ var d=document.createElement('div'); d.innerHTML='<label>Drawers that must be counted</label><input type="text" class="f-drawers" value="'+DEFAULT_DRAWERS[store]+'"><div class="hint">exactly as named in the drawer app, separated by commas</div>'; rows.appendChild(d); }
+  else if(drawerKind && dr && t.classList.contains('f-store')) dr.value = DEFAULT_DRAWERS[store];
+  else if(!drawerKind && dr) dr.parentNode.remove();
+});
+$('addRule').addEventListener('click', async function(){
+  try{ await api('reminder_rules', { method:'POST', headers:{'Content-Type':'application/json',Prefer:'return=minimal'}, body: JSON.stringify({ name:'New reminder', store:'darien', kind:'time', at_time:'09:00', days:'Mon,Tue,Wed,Thu,Fri,Sat,Sun', window_minutes:60, repeat_minutes:15, max_sends:1, audience:'managers', title:'Reminder', message:'Type your reminder here.', active:false }) }); await load(); window.scrollTo(0, document.body.scrollHeight); }
+  catch(err){ alert(err.message); }
+});
+function unlock(){ $('gate').hidden = true; $('app').hidden = false; load(); }
+$('pinGo').addEventListener('click', function(){ if($('pin').value === ADMIN_PIN){ sessionStorage.setItem('zalerts_admin','1'); unlock(); } else { $('pinErr').textContent='Wrong PIN'; $('pin').value=''; } });
+$('pin').addEventListener('keydown', function(e){ if(e.key==='Enter') $('pinGo').click(); });
+if(sessionStorage.getItem('zalerts_admin')==='1') unlock();
+</script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Zazzo's Alerts</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zazzo's Alerts">
+<meta name="theme-color" content="#0D0D0D">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{ --red:#E31010; --black:#0D0D0D; --off:#F8F7F5; --g1:#F0EFED; --g2:#E2E0DC; --g4:#A8A49E; --g6:#6B6660; --g8:#2D2926; --green:#1c8c4b; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; min-height:100%; background:var(--black); color:#fff; font-family:'DM Sans',Arial,sans-serif; }
+.wrap{ max-width:460px; margin:0 auto; padding:calc(22px + env(safe-area-inset-top,0px)) 20px calc(30px + env(safe-area-inset-bottom,0px)); }
+.logo{ text-align:center; } .logo img{ width:84px; height:84px; border-radius:18px; }
+h1{ font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:36px; letter-spacing:.08em; text-align:center; margin:12px 0 2px; }
+.sub{ text-align:center; color:#bbb; font-size:14px; margin:0 0 20px; }
+.card{ background:#fff; color:var(--g8); border-radius:16px; padding:18px; margin-bottom:14px; }
+.card h2{ font-family:'Bebas Neue',sans-serif; font-weight:400; letter-spacing:.07em; font-size:24px; margin:0 0 8px; }
+.card p{ margin:0 0 10px; font-size:15px; line-height:1.4; }
+ol{ margin:6px 0 4px; padding-left:22px; font-size:15px; line-height:1.55; }
+label.f{ display:block; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--g6); margin:12px 0 5px; }
+input[type=text]{ width:100%; font:500 18px 'DM Sans',sans-serif; padding:12px; border:1px solid #ccc; border-radius:10px; }
+.opt{ display:flex; gap:8px; } .opt label{ flex:1; }
+.opt input{ position:absolute; opacity:0; } .opt span{ display:block; text-align:center; padding:12px 6px; border:2px solid var(--g2); border-radius:10px; font-weight:600; font-size:16px; }
+.opt input:checked + span{ border-color:var(--red); background:#fff0f0; color:var(--red); }
+button.big{ width:100%; margin-top:16px; padding:15px; font:600 17px 'DM Sans',sans-serif; border:none; border-radius:12px; background:var(--red); color:#fff; }
+button.big.alt{ background:#fff; color:var(--g8); border:2px solid var(--g2); margin-top:10px; }
+button.big.quiet{ background:none; color:var(--g6); border:none; margin-top:6px; font-size:15px; font-weight:500; }
+button:disabled{ opacity:.55; }
+.msg{ min-height:20px; margin-top:12px; font-size:15px; line-height:1.4; } .msg.err{ color:var(--red); } .msg.ok{ color:var(--green); font-weight:600; }
+.on{ display:flex; align-items:center; gap:10px; font-size:18px; font-weight:600; color:var(--green); } .dot{ width:14px; height:14px; border-radius:50%; background:var(--green); }
+.small{ color:#9a9a9a; font-size:13px; text-align:center; line-height:1.45; margin-top:16px; }
+[hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo"><img src="apple-touch-icon.png" alt=""></div>
+  <h1>ZAZZO'S ALERTS</h1>
+  <p class="sub">Reminders for drawer counts and schedules</p>
+
+  <div class="card" id="cUnsupported" hidden><h2>THIS PHONE CAN'T DO IT</h2><p id="unsupportedMsg"></p></div>
+
+  <div class="card" id="cInstall" hidden>
+    <h2>FIRST: ADD THIS TO YOUR HOME SCREEN</h2>
+    <p>iPhone only allows reminders from an app on your Home Screen:</p>
+    <ol>
+      <li>Tap the <b>Share</b> button at the bottom of Safari (the square with an arrow).</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      <li>Close Safari and open <b>Zazzo's Alerts</b> from your Home Screen.</li>
+    </ol>
+    <p style="margin-top:10px;color:var(--g6)">Needs iOS 16.4 or newer.</p>
+  </div>
+
+  <div class="card" id="cBlocked" hidden>
+    <h2>NOTIFICATIONS ARE BLOCKED</h2>
+    <p>This phone is set to block notifications from Zazzo's Alerts. To fix it: open <b>Settings</b>, tap <b>Notifications</b>, tap <b>Zazzo's Alerts</b>, and turn on <b>Allow Notifications</b>. Then come back here.</p>
+  </div>
+
+  <div class="card" id="cForm" hidden>
+    <h2>TURN ON REMINDERS</h2>
+    <label class="f" for="name">Your name</label>
+    <input type="text" id="name" maxlength="30" autocomplete="off" autocapitalize="words">
+    <label class="f">I am a</label>
+    <div class="opt"><label><input type="radio" name="role" value="manager"><span>Manager</span></label><label><input type="radio" name="role" value="staff"><span>Staff</span></label></div>
+    <label class="f">I work at</label>
+    <div class="opt"><label><input type="checkbox" id="sDarien" checked><span>Darien</span></label><label><input type="checkbox" id="sWestmont"><span>Westmont</span></label></div>
+    <button class="big" id="enableBtn" type="button">Turn on reminders</button>
+    <div class="msg" id="formMsg"></div>
+  </div>
+
+  <div class="card" id="cOn" hidden>
+    <div class="on"><span class="dot"></span><span>Reminders are ON</span></div>
+    <p id="onWho" style="margin-top:8px;color:var(--g6)"></p>
+    <button class="big alt" id="testBtn" type="button">Send me a test</button>
+    <button class="big alt" id="editBtn" type="button">Change my name / stores</button>
+    <button class="big quiet" id="offBtn" type="button">Turn off reminders</button>
+    <div class="msg" id="onMsg"></div>
+  </div>
+
+  <p class="small">These arrive as notifications, not an alarm. The sound and whether they show on a locked or silenced phone follow your phone's notification settings.</p>
+</div>
+
+<script>
+var SUPABASE_URL = 'https://bkrgefddyculihfdhjwb.supabase.co';
+var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJrcmdlZmRkeWN1bGloZmRoandiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzNzM0ODEsImV4cCI6MjA5NTk0OTQ4MX0.YhIsgS3IkRyTSeVG011EPqhZvX0UbR-tXcCLGoOSMEI';
+var VAPID_PUBLIC = 'BCplyT-QOzrv7aX_Uon3zsp23rKCZRceLjzlFfaD62ZPP7QFtUlnyUjc5XapJyHOpp4LlYVCFZWGgQ5VKYOOUlk';
+function $(id){ return document.getElementById(id); }
+function show(id, on){ $(id).hidden = !on; }
+function b64uToU8(s){ var p='='.repeat((4 - s.length % 4) % 4), b=(s+p).replace(/-/g,'+').replace(/_/g,'/'), raw=atob(b), a=new Uint8Array(raw.length); for(var i=0;i<raw.length;i++) a[i]=raw.charCodeAt(i); return a; }
+var ua = navigator.userAgent || '';
+var isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+var supported = ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+var saved = {}; try{ saved = JSON.parse(localStorage.getItem('zalerts_me') || '{}'); }catch(e){}
+
+function sbHeaders(extra){ return Object.assign({ apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }, extra || {}); }
+function hideAll(){ ['cUnsupported','cInstall','cBlocked','cForm','cOn'].forEach(function(i){ show(i,false); }); }
+function say(id, text, cls){ var el=$(id); el.textContent = text || ''; el.className = 'msg' + (cls ? ' '+cls : ''); }
+function storesLabel(s){ return String(s||'').split(',').filter(Boolean).map(function(x){ return x.charAt(0).toUpperCase()+x.slice(1); }).join(' + '); }
+
+async function currentSub(){
+  try{ var reg = await navigator.serviceWorker.getRegistration('./'); return reg ? await reg.pushManager.getSubscription() : null; }catch(e){ return null; }
+}
+async function render(){
+  hideAll();
+  if(isIOS && !standalone){ show('cInstall', true); return; }
+  if(!supported){ $('unsupportedMsg').textContent = isIOS ? 'Your iPhone needs iOS 16.4 or newer. Update it in Settings, General, Software Update.' : 'This browser can\u2019t receive reminders. On an iPhone use Safari; on Android use Chrome.'; show('cUnsupported', true); return; }
+  if(Notification.permission === 'denied'){ show('cBlocked', true); return; }
+  var sub = Notification.permission === 'granted' ? await currentSub() : null;
+  if(sub){ $('onWho').textContent = (saved.name || 'This phone') + (saved.role ? ' \u00B7 ' + saved.role : '') + (saved.stores ? ' \u00B7 ' + storesLabel(saved.stores) : ''); show('cOn', true); return; }
+  if(saved.name) $('name').value = saved.name;
+  if(saved.role){ var r = document.querySelector('input[name=role][value='+saved.role+']'); if(r) r.checked = true; }
+  if(saved.stores){ $('sDarien').checked = saved.stores.indexOf('darien') > -1; $('sWestmont').checked = saved.stores.indexOf('westmont') > -1; }
+  show('cForm', true);
+}
+
+async function enable(){
+  var perm = Notification.requestPermission();            // must be asked straight from the tap, before anything else
+  var name = $('name').value.trim(), roleEl = document.querySelector('input[name=role]:checked');
+  var stores = []; if($('sDarien').checked) stores.push('darien'); if($('sWestmont').checked) stores.push('westmont');
+  if(!name){ say('formMsg','Type your name.','err'); return; }
+  if(!roleEl){ say('formMsg','Pick Manager or Staff.','err'); return; }
+  if(!stores.length){ say('formMsg','Pick at least one place you work.','err'); return; }
+  $('enableBtn').disabled = true; say('formMsg','Asking your phone\u2026');
+  try{
+    var p = await perm;
+    if(p !== 'granted'){ await render(); return; }
+    var reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
+    await navigator.serviceWorker.ready;
+    var sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToU8(VAPID_PUBLIC) });
+    var j = sub.toJSON();
+    var r = await fetch(SUPABASE_URL + '/rest/v1/push_subscriptions?on_conflict=endpoint', {
+      method: 'POST', headers: sbHeaders({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify({ who: name, role: roleEl.value, stores: stores.join(','), endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: ua.slice(0, 200), last_ok_at: new Date().toISOString() })
+    });
+    if(!r.ok){ var t = ''; try{ t = await r.text(); }catch(e){} throw new Error('could not save (HTTP ' + r.status + '). ' + (r.status === 404 ? 'The Supabase setup hasn\u2019t been run yet.' : t.slice(0, 120))); }
+    saved = { name: name, role: roleEl.value, stores: stores.join(',') }; localStorage.setItem('zalerts_me', JSON.stringify(saved));
+    say('formMsg',''); await render();
+  }catch(e){ say('formMsg', 'Something went wrong: ' + (e && e.message || e), 'err'); }
+  $('enableBtn').disabled = false;
+}
+async function sendTest(){
+  var sub = await currentSub(); if(!sub){ say('onMsg','This phone isn\u2019t signed up. Tap Change my name / stores.','err'); return; }
+  $('testBtn').disabled = true; say('onMsg','Sending\u2026');
+  try{
+    var r = await fetch('/.netlify/functions/push-test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+    var d = await r.json();
+    if(d.ok) say('onMsg','Sent. It should show up in a few seconds. If it doesn\u2019t, check Settings, Notifications, Zazzo\u2019s Alerts.','ok');
+    else say('onMsg', d.message || d.error || 'It didn\u2019t send.', 'err');
+  }catch(e){ say('onMsg','Could not reach the server: ' + (e && e.message || e), 'err'); }
+  $('testBtn').disabled = false;
+}
+async function turnOff(){
+  if(!confirm('Turn off reminders on this phone?')) return;
+  var sub = await currentSub();
+  try{
+    if(sub){ await fetch(SUPABASE_URL + '/rest/v1/push_subscriptions?endpoint=eq.' + encodeURIComponent(sub.endpoint), { method: 'DELETE', headers: sbHeaders() }); await sub.unsubscribe(); }
+    localStorage.removeItem('zalerts_me'); saved = {}; await render();
+  }catch(e){ say('onMsg','Could not turn off: ' + (e && e.message || e), 'err'); }
+}
+async function editMe(){ var sub = await currentSub(); if(sub) await sub.unsubscribe().catch(function(){}); hideAll(); if(saved.name) $('name').value = saved.name; show('cForm', true); }
+$('enableBtn').addEventListener('click', enable);
+$('testBtn').addEventListener('click', sendTest);
+$('offBtn').addEventListener('click', turnOff);
+$('editBtn').addEventListener('click', editMe);
+render();
+</script>
+</body>
+</html>
