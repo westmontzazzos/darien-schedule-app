@@ -34,7 +34,7 @@ body{ display:flex; flex-direction:column; }
 #topbar{ flex:none; background:var(--black); color:#fff; padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px; }
 #topbar .row1{ display:flex; align-items:center; gap:10px; }
 #topbar img{ width:30px; height:30px; border-radius:7px; }
-#topbar .ttl{ font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:.09em; flex:1; }
+#topbar .ttl{ font-family:'Bebas Neue','Arial Narrow',Impact,sans-serif; font-size:21px; letter-spacing:.07em; flex:1; min-width:0; line-height:1.05; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 #topbar .who{ font-size:11px; color:#aaa; max-width:42vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #topbar .row2{ display:flex; align-items:center; gap:8px; margin-top:8px; }
 .wk{ display:flex; align-items:center; gap:6px; flex:1; min-width:0; }
@@ -47,6 +47,9 @@ body{ display:flex; flex-direction:column; }
 .spin{ width:46px; height:46px; margin:0 auto 6px; border:5px solid #333; border-top-color:var(--red); border-radius:50%; animation:sp 0.9s linear infinite; }
 @keyframes sp{ to{ transform:rotate(360deg); } }
 .xl thead th .ev{ font-size:10px; font-weight:700; color:#ff8a8a; letter-spacing:0; margin-top:1px; white-space:normal; line-height:1.05; }
+#cornerTap{ position:fixed; left:0; bottom:0; width:76px; height:calc(40px + env(safe-area-inset-bottom,0px)); z-index:20; background:transparent; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+#editbar{ flex:none; background:var(--red); color:#fff; font-size:13px; font-weight:600; padding:8px 14px; text-align:center; cursor:pointer; }
+.xl input[readonly]{ pointer-events:none; -webkit-user-select:none; user-select:none; }
 #banner{ flex:none; background:#fff3b0; color:#5c4a00; font-size:13px; padding:8px 14px; border-bottom:1px solid #e6d98a; }
 
 /* ---- the sheet ---- */
@@ -98,13 +101,13 @@ table.xl{ border-collapse:separate; border-spacing:0; table-layout:fixed; width:
 </div>
 
 <div id="topbar" hidden>
-  <div class="row1"><img data-icon alt=""><div class="ttl">SCHEDULE</div><div class="who" id="who"></div></div>
+  <div class="row1"><img data-icon alt=""><div class="ttl" id="ttl">FRONT OF HOUSE SCHEDULE</div><div class="who" id="who"></div></div>
   <div class="row2">
     <div class="wk"><button id="prevWk" type="button" aria-label="Earlier week">‹</button><div id="weeklabel">…</div><button id="nextWk" type="button" aria-label="Later week">›</button></div>
     <button id="refresh" type="button" aria-label="Reload" title="Reload from the database">⟳</button>
     <button id="savebtn" type="button" disabled>Saved</button>
   </div>
-  <div class="modes"><button id="mBoh" type="button">Back of House</button><button id="mFoh" type="button">Front of House</button></div>
+  <div class="modes" id="modes" hidden><button id="mBoh" type="button">Back of House</button><button id="mFoh" type="button">Front of House</button></div>
   <button id="photoBtn" type="button">📷 Upload schedule photo</button>
 </div>
 <input type="file" id="photoFile" accept="image/*" hidden>
@@ -132,8 +135,10 @@ table.xl{ border-collapse:separate; border-spacing:0; table-layout:fixed; width:
 <div class="gate" id="busy" hidden style="z-index:90;background:rgba(0,0,0,.88)">
   <div class="gate-card"><div class="spin"></div><h1 id="busyTitle">READING…</h1><p id="busyMsg"></p></div>
 </div>
+<div id="editbar" hidden>✏️ Editing is ON. Tap here to lock it again.</div>
 <div id="banner" hidden></div>
 <div id="sheet" hidden></div>
+<div id="cornerTap" hidden aria-hidden="true"></div>
 <div id="foot" hidden><span id="lastEdit"></span><a href="#" id="signOut">Sign out</a></div>
 <div id="toast"></div>
 
@@ -154,7 +159,8 @@ var ALL_SECTIONS = BOH_SECTIONS.concat(FOH_SECTIONS);
 var MODES = { boh:{label:'Back of House', sections:BOH_SECTIONS, readType:'BOH'}, foh:{label:'Front of House', sections:FOH_SECTIONS, readType:'FOH'} };
 var SEC_MODE = {}; BOH_SECTIONS.forEach(function(s){ SEC_MODE[s[0]] = 'boh'; }); FOH_SECTIONS.forEach(function(s){ SEC_MODE[s[0]] = 'foh'; });
 var ROLE_TO_SECTION = {Pizza:'PIZZA', Kitchen:'KITCHEN', Prep:'PREP', Bus:'BUS', Dish:'DISH', Utility:'UTILITY', Server:'SERVERS', Bartender:'BARTENDERS', Host:'HOSTS'};
-var mode = 'boh'; try{ if(localStorage.getItem('boh_mode') === 'foh') mode = 'foh'; }catch(e){}
+var mode = 'foh'; try{ if(localStorage.getItem('boh_mode') === 'boh') mode = 'boh'; }catch(e){}
+var unlocked = false;                       // the grid is view-only until the bottom left-hand corner is tapped 4 times
 
 /* ---- copied from the Darien app so names match exactly ---- */
 var NAME_ALIASES = {
@@ -373,7 +379,7 @@ function render(){
       h += '<tr><th class="nm" title="'+esc(n)+'">'+esc(n)+'</th>';
       for(var i=0;i<7;i++){
         var v = normShift(w.sections[key][n][i]);
-        h += '<td class="'+shadeClass(v)+(looksBad(v)?' bad':'')+'"><input data-sec="'+key+'" data-name="'+esc(n)+'" data-di="'+i+'" value="'+esc(v)+'" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next"></td>';
+        h += '<td class="'+shadeClass(v)+(looksBad(v)?' bad':'')+'"><input data-sec="'+key+'" data-name="'+esc(n)+'" data-di="'+i+'" value="'+esc(v)+'"'+(unlocked ? '' : ' readonly inputmode="none" tabindex="-1"')+' autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next"></td>';
       }
       h += '</tr>';
     });
@@ -381,6 +387,8 @@ function render(){
   h += '</tbody></table>';
   $('sheet').innerHTML = h;
   $('mBoh').classList.toggle('on', mode === 'boh'); $('mFoh').classList.toggle('on', mode === 'foh');
+  $('ttl').textContent = MODES[mode].label.toUpperCase() + ' SCHEDULE';
+  $('modes').hidden = !unlocked; $('editbar').hidden = !unlocked;
   $('photoBtn').textContent = '\uD83D\uDCF7 Upload ' + MODES[mode].label + ' photo';
   var banner = $('banner');
   if(!w.exists){ banner.textContent = 'Nothing is saved for this week yet. Type the schedule, then tap Save.'; banner.hidden = false; } else banner.hidden = true;
@@ -413,13 +421,14 @@ function isDirty(){ var w=weeks[idx]; return collectChanges().length>0 || !!(w &
 /* ---- typing ---- */
 document.addEventListener('input', function(e){
   var inp = e.target; if(!inp || !inp.dataset || !inp.dataset.sec) return;
+  if(!unlocked){ inp.value = normShift(weeks[idx].sections[inp.dataset.sec][inp.dataset.name][+inp.dataset.di]); return; }
   weeks[idx].sections[inp.dataset.sec][inp.dataset.name][+inp.dataset.di] = inp.value;
   var td = inp.parentNode, v = normShift(inp.value);
   td.classList.remove('opener','closer'); var sc = shadeClass(v); if(sc) td.classList.add(sc);
   updateDirty();
 });
 document.addEventListener('change', function(e){           // tidy what was typed (4pm-c -> 4PM-C) when leaving the box
-  var inp = e.target; if(!inp || !inp.dataset || !inp.dataset.sec) return;
+  var inp = e.target; if(!inp || !inp.dataset || !inp.dataset.sec || !unlocked) return;
   var v = normShift(inp.value); inp.value = v; weeks[idx].sections[inp.dataset.sec][inp.dataset.name][+inp.dataset.di] = v;
   var td = inp.parentNode; td.classList.toggle('bad', looksBad(v)); td.classList.remove('opener','closer'); var sc = shadeClass(v); if(sc) td.classList.add(sc);
   updateDirty();
@@ -463,7 +472,7 @@ async function save(){
     } else {
       await req('darien_schedules', {method:'POST', headers:{'Content-Type':'application/json','Prefer':'return=minimal'}, body: JSON.stringify({week_start: w.week_start, boh_data: JSON.stringify(objB), foh_data: JSON.stringify(objF), cashier_data: '{}', driver_data: '{}', event_data: w.pendingEvents ? JSON.stringify(w.pendingEvents) : undefined, created_at: now, last_edited_by: who, last_edited_at: now})});
     }
-    saving = false;
+    saving = false; unlocked = false;                      // editing locks itself again after every save
     await loadWeeks(w.week_start); render();
     toast('Saved \u2713');
   }catch(e){ saving = false; updateDirty(); toast('Could not save: '+e.message, true); }
@@ -874,6 +883,15 @@ $('photoFile').addEventListener('change', async function(){
 });
 loadKey();
 
+/* ---- view-only unless the bottom left-hand corner is tapped 4 times ---- */
+function setUnlocked(on){ unlocked = !!on; render(); toast(unlocked ? 'Editing is ON' : 'Editing is locked'); }
+var tapCount = 0, tapTimer = null;
+$('cornerTap').addEventListener('click', function(){
+  tapCount++; clearTimeout(tapTimer); tapTimer = setTimeout(function(){ tapCount = 0; }, 2500);      // the taps have to come one after another
+  if(tapCount >= 4){ tapCount = 0; setUnlocked(!unlocked); }
+});
+$('editbar').addEventListener('click', function(){ setUnlocked(false); });
+
 /* ---- Back of House / Front of House ---- */
 function setMode(m){ mode = m; try{ localStorage.setItem('boh_mode', m); }catch(e){} render(); $('sheet').scrollTop = 0; }
 $('mBoh').addEventListener('click', function(){ setMode('boh'); });
@@ -897,7 +915,7 @@ $('signOut').addEventListener('click', function(e){ e.preventDefault(); if(isDir
 function openApp(){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}   // ask the phone to keep the sign-in, so the PIN is entered once and not again
   $('pinGate').hidden = true; $('nameGate').hidden = true;
-  ['topbar','sheet','foot'].forEach(function(id){ $(id).hidden = false; });
+  ['topbar','sheet','foot','cornerTap'].forEach(function(id){ $(id).hidden = false; });
   $('who').textContent = localStorage.getItem('boh_name') || '';
   (async function(){
     try{ await loadRoster(); await loadWeeks(); render(); }
