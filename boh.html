@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="boh-version" content="1130-2130">
 <meta name="robots" content="noindex, nofollow">
 <title>Zazzo's — BOH Schedule</title>
 <link rel="apple-touch-icon" id="ti-apple">
@@ -160,6 +161,7 @@ var MODES = { boh:{label:'Back of House', sections:BOH_SECTIONS, readType:'BOH'}
 var SEC_MODE = {}; BOH_SECTIONS.forEach(function(s){ SEC_MODE[s[0]] = 'boh'; }); FOH_SECTIONS.forEach(function(s){ SEC_MODE[s[0]] = 'foh'; });
 var ROLE_TO_SECTION = {Pizza:'PIZZA', Kitchen:'KITCHEN', Prep:'PREP', Bus:'BUS', Dish:'DISH', Utility:'UTILITY', Server:'SERVERS', Bartender:'BARTENDERS', Host:'HOSTS'};
 var mode = 'foh'; try{ if(localStorage.getItem('boh_mode') === 'boh') mode = 'boh'; }catch(e){}
+var PAGE_VERSION = (document.querySelector('meta[name=boh-version]') || {}).content || '?';
 var unlocked = false;                       // the grid is view-only until the bottom left-hand corner is tapped 4 times
 
 /* ---- copied from the Darien app so names match exactly ---- */
@@ -260,13 +262,9 @@ async function loadRoster(){
   (res[2]||[]).forEach(function(r){ NAME_ALIASES[r.alias.trim().toLowerCase()] = r.canonical_name.trim(); });
   ROLE_OVERRIDES = {}; (res[3]||[]).forEach(function(r){ try{ ROLE_OVERRIDES[r.original_name] = JSON.parse(r.roles_json||'[]'); }catch(e){} });
 }
-// everyone whose job puts them in a back-of-house section, so they always have a row to type into
+// The page works ONLY from the saved schedule and the photo. It never adds anyone from the roster, so nobody can appear who is not on that week's schedule.
 function seededNames(){
   var out = {}; ALL_SECTIONS.forEach(function(s){ out[s[0]] = {}; });
-  function add(name, roles){ (roles||[]).forEach(function(r){ var sec = ROLE_TO_SECTION[r]; if(sec) out[sec][name] = 1; }); }
-  Object.keys(DEFAULT_ROSTER).forEach(function(n){ if(REMOVED[n]) return; add(n, ROLE_OVERRIDES[n] || DEFAULT_ROSTER[n].map(function(x){return x.role;})); });
-  CUSTOM.forEach(function(p){ if(p.is_salaried || REMOVED[p.name]) return; var roles=[]; try{ roles = ROLE_OVERRIDES[p.name] || JSON.parse(p.roles_json||'[]'); }catch(e){} add(p.name, roles); });
-  Object.keys(ROLE_OVERRIDES).forEach(function(n){ if(!REMOVED[n]) add(n, ROLE_OVERRIDES[n]); });
   return out;
 }
 
@@ -397,7 +395,7 @@ function render(){
   var banner = $('banner');
   if(!w.exists){ banner.textContent = 'Nothing is saved for this week yet. Type the schedule, then tap Save.'; banner.hidden = false; } else banner.hidden = true;
   var who = w.by ? ('Last saved by '+w.by+(w.at?' · '+new Date(w.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')) : (w.exists ? '' : '');
-  $('lastEdit').textContent = who;
+  $('lastEdit').textContent = (who ? who + ' \u00B7 ' : '') + 'v' + PAGE_VERSION;
   updateDirty();
 }
 function allInputs(){ return Array.prototype.slice.call($('sheet').querySelectorAll('input')); }
@@ -464,7 +462,6 @@ async function save(){
     function merge(obj, secs, list, conv){
       secs.forEach(function(s){ if(obj[s[0]] !== undefined || list.some(function(c){ return c.sec === s[0]; })) obj[s[0]] = cleanNames(obj[s[0]] || {}); });
       list.forEach(function(c){ var sec = obj[c.sec] || (obj[c.sec] = {}); if(!sec[c.name]) sec[c.name] = [null,null,null,null,null,null,null]; sec[c.name][c.di] = conv(c.val); });
-      list.forEach(function(c){ var sec = obj[c.sec]; if(sec && sec[c.name] && sec[c.name].every(function(v){ return v == null; })) delete sec[c.name]; });     // everything they had was cleared: take them off this schedule
     }
     if(listB.length) merge(objB, BOH_SECTIONS, listB, function(v){ return v || null; });
     if(listF.length) merge(objF, FOH_SECTIONS, listF, valueToPair);
@@ -480,6 +477,7 @@ async function save(){
     saving = false; unlocked = false;                      // editing locks itself again after every save
     await loadWeeks(w.week_start); render();
     toast('Saved \u2713');
+    if(pendingUpdate) setTimeout(reloadPage, 1200);
   }catch(e){ saving = false; updateDirty(); toast('Could not save: '+e.message, true); }
 }
 
@@ -804,12 +802,11 @@ function applyParsed(data, events, m){
   var w = weeks[idx], cleaned = {}, secs = MODES[m].sections;
   secs.forEach(function(s){ cleaned[s[0]] = cleanNames((data && data[s[0]]) || {}); });
   secs.forEach(function(s){
-    var key = s[0], rows = w.sections[key], parsed = cleaned[key];
+    var key = s[0], rows = w.sections[key], parsed = cleaned[key];            // everyone already on this schedule stays on it; the photo only fills in or blanks their shifts
     Object.keys(parsed).forEach(function(n){ if(!rows[n]){ rows[n] = ['','','','','','','']; w.base[key][n] = ['','','','','','','']; } delete w.seedOnly[key][n]; });
     Object.keys(rows).forEach(function(n){          // the photo is the whole schedule: anyone not in it is cleared (only in the schedule the photo is of)
       var arr = parsed[n];
       for(var i=0;i<7;i++){ rows[n][i] = (arr && arr[i] != null && arr[i] !== '') ? cellText(key, arr[i]) : ''; }
-      if(!parsed[n] && rows[n].every(function(v){ return v === ''; })) w.seedOnly[key][n] = true;        // not on the photo and now blank: no longer shown
     });
   });
   if(m === 'boh' && Array.isArray(events) && events.length===7 && events.some(function(e){ return e; })) w.pendingEvents = events.map(function(e){ return e ? String(e) : null; });
@@ -881,6 +878,22 @@ $('photoFile').addEventListener('change', async function(){
   }
 });
 loadKey();
+
+/* ---- keeps itself up to date: when a newer version of this page has been published, it loads it ---- */
+var pendingUpdate = false;
+function reloadPage(){ location.reload(); }
+async function checkForUpdate(){
+  try{
+    var r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
+    if(!r.ok) return;
+    var m = (await r.text()).match(/name="boh-version" content="([^"]+)"/);
+    if(!m || m[1] === PAGE_VERSION) return;
+    if(isDirty() || saving){ pendingUpdate = true; toast('A newer version is ready. It loads after you save.'); return; }      // never throw away typing
+    reloadPage();
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkForUpdate(); });
+setTimeout(checkForUpdate, 2500); setInterval(checkForUpdate, 300000);
 
 /* ---- view-only unless the bottom left-hand corner is tapped 4 times ---- */
 function setUnlocked(on){ unlocked = !!on; render(); toast(unlocked ? 'Editing is ON' : 'Editing is locked'); }
