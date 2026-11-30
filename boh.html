@@ -338,16 +338,17 @@ function valueToPair(val){                       // and back: 4PM-C -> ["4PM","C
 // turn a stored week into the rows this page shows: stored people + seeded roster people, alphabetical
 function buildWeek(rec, ws){
   var rawB = rec ? parseBohRaw(rec.boh_data) : {}, rawF = rec ? parseBohRaw(rec.foh_data) : {};
-  var seeded = seededNames(), sections = {};
+  var seeded = seededNames(), sections = {}, seedOnly = {};
   ALL_SECTIONS.forEach(function(s){
     var key = s[0], raw = SEC_MODE[key] === 'foh' ? rawF : rawB, stored = cleanNames(raw[key] || {}), rows = {};
     Object.keys(stored).forEach(function(n){ var a = stored[n]; var arr=[]; for(var i=0;i<7;i++){ arr.push(cellText(key, a && a[i])); } rows[n] = arr; });
-    Object.keys(seeded[key]).forEach(function(n){ if(!rows[n]) rows[n] = ['','','','','','','']; });
+    seedOnly[key] = {};
+    Object.keys(seeded[key]).forEach(function(n){ if(!rows[n]){ rows[n] = ['','','','','','','']; seedOnly[key][n] = true; } });
     sections[key] = rows;
   });
   var base = {}; ALL_SECTIONS.forEach(function(s){ base[s[0]] = {}; Object.keys(sections[s[0]]).forEach(function(n){ base[s[0]][n] = sections[s[0]][n].map(normShift); }); });
   var evs = null; try{ evs = rec && rec.event_data ? JSON.parse(rec.event_data) : null; }catch(e){ evs = null; }
-  return {week_start:ws, id: rec ? rec.id : null, exists: !!rec, sections:sections, base:base, events:(Array.isArray(evs)?evs:null), pendingEvents:null, by: rec && rec.last_edited_by, at: rec && rec.last_edited_at};
+  return {week_start:ws, id: rec ? rec.id : null, exists: !!rec, sections:sections, seedOnly:seedOnly, base:base, events:(Array.isArray(evs)?evs:null), pendingEvents:null, by: rec && rec.last_edited_by, at: rec && rec.last_edited_at};
 }
 async function loadWeeks(keepWs){
   var recs = await getJSON('darien_schedules?order=week_start.desc&limit=12&select=id,week_start,boh_data,foh_data,event_data,last_edited_by,last_edited_at');
@@ -372,7 +373,10 @@ function render(){
   for(var i=0;i<7;i++){ var d=addDays(mon,i); h += '<th>'+DAYS[i]+'<br>'+MONTHS[d.getMonth()]+' '+d.getDate()+(evs[i]?'<div class="ev">'+esc(evs[i])+'</div>':'')+'</th>'; }
   h += '</tr></thead><tbody>';
   MODES[mode].sections.forEach(function(s){
-    var key=s[0], names = Object.keys(w.sections[key]).sort(alphaCmp);
+    var key=s[0], names = Object.keys(w.sections[key]).sort(alphaCmp).filter(function(n){
+      if(unlocked || !w.seedOnly[key][n]) return true;                              // editing: the whole roster. Viewing: only people who are on this week's schedule
+      return w.sections[key][n].some(function(v){ return normShift(v) !== ''; });
+    });
     h += '<tr class="bar"><td colspan="8">'+esc(s[1])+'</td></tr>';
     if(!names.length) h += '<tr><td colspan="8" class="empty-note">nobody in '+esc(s[1])+'</td></tr>';
     names.forEach(function(n){
@@ -460,6 +464,7 @@ async function save(){
     function merge(obj, secs, list, conv){
       secs.forEach(function(s){ if(obj[s[0]] !== undefined || list.some(function(c){ return c.sec === s[0]; })) obj[s[0]] = cleanNames(obj[s[0]] || {}); });
       list.forEach(function(c){ var sec = obj[c.sec] || (obj[c.sec] = {}); if(!sec[c.name]) sec[c.name] = [null,null,null,null,null,null,null]; sec[c.name][c.di] = conv(c.val); });
+      list.forEach(function(c){ var sec = obj[c.sec]; if(sec && sec[c.name] && sec[c.name].every(function(v){ return v == null; })) delete sec[c.name]; });     // everything they had was cleared: take them off this schedule
     }
     if(listB.length) merge(objB, BOH_SECTIONS, listB, function(v){ return v || null; });
     if(listF.length) merge(objF, FOH_SECTIONS, listF, valueToPair);
@@ -662,18 +667,11 @@ async function readEventsFromBOH(dataUrl) {
 /* the few things those functions expect to exist */
 var ANTHROPIC_KEY = '';
 var KNOWN_BOH = {}, KNOWN_FOH = {}, KNOWN_CASHIERS = [], KNOWN_DRIVER_NAMES = [];
-function refreshKnownBoh(){                       // the names the reader double-checks for an empty row
-  var seeded = seededNames(), w = weeks[idx], mg = {'Mike B':1,'Lisa B':1,'Brett':1,'Steve':1};
-  CUSTOM.forEach(function(p){ if(p.is_salaried) mg[p.name] = 1; });
-  if(w) Object.keys(w.sections.MANAGERS||{}).forEach(function(n){ mg[n] = 1; });
-  KNOWN_BOH = {MANAGERS:Object.keys(mg), PIZZA:Object.keys(seeded.PIZZA), KITCHEN:Object.keys(seeded.KITCHEN), PREP:Object.keys(seeded.PREP), BUS:Object.keys(seeded.BUS), DISH:Object.keys(seeded.DISH)};
-  KNOWN_FOH = {SERVERS:Object.keys(seeded.SERVERS), BARTENDERS:Object.keys(seeded.BARTENDERS), HOSTS:Object.keys(seeded.HOSTS)};
+function refreshKnownBoh(){                       // the reader only double-checks people who are actually on the sheet; it never goes looking for roster names that are not
+  KNOWN_BOH = {MANAGERS:[], PIZZA:[], KITCHEN:[], PREP:[], BUS:[], DISH:[]};
+  KNOWN_FOH = {SERVERS:[], BARTENDERS:[], HOSTS:[]};
 }
-function customNamesForSection(sec){
-  var out = [], rev = {}; Object.keys(ROLE_TO_SECTION).forEach(function(r){ rev[ROLE_TO_SECTION[r]] = r; });
-  CUSTOM.forEach(function(p){ if(p.is_salaried || REMOVED[p.name]) return; var roles=[]; try{ roles = JSON.parse(p.roles_json||'[]'); }catch(e){} if(roles.indexOf(rev[sec])>=0) out.push(p.name); });
-  return out;
-}
+function customNamesForSection(sec){ return []; }       // same reason: no roster names are added to what the photo shows
 
 
 /* ---- when the AI is busy or the connection blips, wait and try again (up to 5 tries) instead of failing; remember WHY if it still fails ---- */
@@ -807,10 +805,11 @@ function applyParsed(data, events, m){
   secs.forEach(function(s){ cleaned[s[0]] = cleanNames((data && data[s[0]]) || {}); });
   secs.forEach(function(s){
     var key = s[0], rows = w.sections[key], parsed = cleaned[key];
-    Object.keys(parsed).forEach(function(n){ if(!rows[n]){ rows[n] = ['','','','','','','']; w.base[key][n] = ['','','','','','','']; } });
+    Object.keys(parsed).forEach(function(n){ if(!rows[n]){ rows[n] = ['','','','','','','']; w.base[key][n] = ['','','','','','','']; } delete w.seedOnly[key][n]; });
     Object.keys(rows).forEach(function(n){          // the photo is the whole schedule: anyone not in it is cleared (only in the schedule the photo is of)
       var arr = parsed[n];
       for(var i=0;i<7;i++){ rows[n][i] = (arr && arr[i] != null && arr[i] !== '') ? cellText(key, arr[i]) : ''; }
+      if(!parsed[n] && rows[n].every(function(v){ return v === ''; })) w.seedOnly[key][n] = true;        // not on the photo and now blank: no longer shown
     });
   });
   if(m === 'boh' && Array.isArray(events) && events.length===7 && events.some(function(e){ return e; })) w.pendingEvents = events.map(function(e){ return e ? String(e) : null; });
