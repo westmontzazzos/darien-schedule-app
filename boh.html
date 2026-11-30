@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-<meta name="boh-version" content="1130-2130">
+<meta name="boh-version" content="1130-2143">
 <meta name="robots" content="noindex, nofollow">
 <title>Zazzo's — BOH Schedule</title>
 <link rel="apple-touch-icon" id="ti-apple">
@@ -15,6 +15,8 @@
 <style>
 :root{ --red:#E31010; --black:#0D0D0D; --white:#FFFFFF; --off-white:#F8F7F5; --gray-50:#FAFAF9; --gray-100:#F0EFED; --gray-200:#E2E0DC; --gray-400:#A8A49E; --gray-600:#6B6660; --gray-800:#2D2926; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html{ overflow:hidden; }
+body{ position:fixed; top:0; left:0; right:0; bottom:0; width:100%; }
 html,body{ margin:0; height:100%; background:var(--off-white); font-family:'DM Sans',Arial,sans-serif; color:var(--gray-800); overscroll-behavior:none; }
 body{ display:flex; flex-direction:column; }
 [hidden]{ display:none !important; }
@@ -48,13 +50,16 @@ body{ display:flex; flex-direction:column; }
 .spin{ width:46px; height:46px; margin:0 auto 6px; border:5px solid #333; border-top-color:var(--red); border-radius:50%; animation:sp 0.9s linear infinite; }
 @keyframes sp{ to{ transform:rotate(360deg); } }
 .xl thead th .ev{ font-size:10px; font-weight:700; color:#ff8a8a; letter-spacing:0; margin-top:1px; white-space:normal; line-height:1.05; }
-#cornerTap{ position:fixed; left:0; bottom:0; width:76px; height:calc(40px + env(safe-area-inset-bottom,0px)); z-index:20; background:transparent; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+#cornerTap{ position:fixed; left:0; bottom:0; width:120px; height:calc(96px + env(safe-area-inset-bottom,0px)); z-index:30; cursor:pointer; background:transparent; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+.tapdot{ position:fixed; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; background:rgba(120,120,120,.45); pointer-events:none; z-index:31; animation:tapdot .5s ease-out forwards; }
+@keyframes tapdot{ from{ transform:scale(.4); opacity:.95; } to{ transform:scale(1.9); opacity:0; } }
 #editbar{ flex:none; background:var(--red); color:#fff; font-size:13px; font-weight:600; padding:8px 14px; text-align:center; cursor:pointer; }
 .xl input[readonly]{ pointer-events:none; -webkit-user-select:none; user-select:none; }
 #banner{ flex:none; background:#fff3b0; color:#5c4a00; font-size:13px; padding:8px 14px; border-bottom:1px solid #e6d98a; }
 
 /* ---- the sheet ---- */
-#sheet{ flex:1 1 auto; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; background:#fff; }
+#sheet{ flex:1 1 auto; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:none; background:#fff; }
+#topbar,#foot{ touch-action:manipulation; }
 table.xl{ border-collapse:separate; border-spacing:0; table-layout:fixed; width:max(100%, 700px); background:#fff; }
 .xl th, .xl td{ height:44px; padding:0; border-bottom:1px solid var(--gray-100); font-size:15px; text-align:center; }
 .xl thead th{ position:sticky; top:0; z-index:5; background:var(--black); color:#fff; height:46px; font-weight:600; font-size:13px; letter-spacing:.04em; line-height:1.15; }
@@ -898,7 +903,8 @@ setTimeout(checkForUpdate, 2500); setInterval(checkForUpdate, 300000);
 /* ---- view-only unless the bottom left-hand corner is tapped 4 times ---- */
 function setUnlocked(on){ unlocked = !!on; render(); toast(unlocked ? 'Editing is ON' : 'Editing is locked'); }
 var tapCount = 0, tapTimer = null;
-$('cornerTap').addEventListener('click', function(){
+$('cornerTap').addEventListener('click', function(e){
+  if(e && typeof e.clientX === 'number' && (e.clientX || e.clientY)){ var dot = document.createElement('div'); dot.className = 'tapdot'; dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px'; document.body.appendChild(dot); setTimeout(function(){ if(dot.parentNode) dot.parentNode.removeChild(dot); }, 600); }
   tapCount++; clearTimeout(tapTimer); tapTimer = setTimeout(function(){ tapCount = 0; }, 2500);      // the taps have to come one after another
   if(tapCount >= 4){ tapCount = 0; setUnlocked(!unlocked); }
 });
