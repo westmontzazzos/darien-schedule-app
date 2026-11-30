@@ -42,6 +42,7 @@ body{ display:flex; flex-direction:column; }
 #weeklabel{ font-family:'Bebas Neue',sans-serif; font-size:19px; letter-spacing:.07em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #savebtn{ flex:none; height:34px; padding:0 16px; border:none; border-radius:999px; font:600 14px 'DM Sans',sans-serif; background:#3a3a3a; color:#888; }
 #savebtn.on{ background:var(--red); color:#fff; }
+.modes{ display:flex; gap:6px; margin-top:8px; } .modes button{ flex:1; height:36px; border-radius:10px; border:2px solid #444; background:#1f1f1f; color:#bbb; font:600 14px 'DM Sans',sans-serif; } .modes button.on{ background:var(--red); border-color:var(--red); color:#fff; }
 #photoBtn{ width:100%; margin-top:8px; height:40px; border-radius:10px; border:2px solid var(--red); background:#1a1a1a; color:#fff; font:600 15px 'DM Sans',sans-serif; }
 .spin{ width:46px; height:46px; margin:0 auto 6px; border:5px solid #333; border-top-color:var(--red); border-radius:50%; animation:sp 0.9s linear infinite; }
 @keyframes sp{ to{ transform:rotate(360deg); } }
@@ -97,12 +98,13 @@ table.xl{ border-collapse:separate; border-spacing:0; table-layout:fixed; width:
 </div>
 
 <div id="topbar" hidden>
-  <div class="row1"><img data-icon alt=""><div class="ttl">BOH SCHEDULE</div><div class="who" id="who"></div></div>
+  <div class="row1"><img data-icon alt=""><div class="ttl">SCHEDULE</div><div class="who" id="who"></div></div>
   <div class="row2">
     <div class="wk"><button id="prevWk" type="button" aria-label="Earlier week">‹</button><div id="weeklabel">…</div><button id="nextWk" type="button" aria-label="Later week">›</button></div>
     <button id="refresh" type="button" aria-label="Reload" title="Reload from the database">⟳</button>
     <button id="savebtn" type="button" disabled>Saved</button>
   </div>
+  <div class="modes"><button id="mBoh" type="button">Back of House</button><button id="mFoh" type="button">Front of House</button></div>
   <button id="photoBtn" type="button">📷 Upload schedule photo</button>
 </div>
 <input type="file" id="photoFile" accept="image/*" hidden>
@@ -120,6 +122,7 @@ table.xl{ border-collapse:separate; border-spacing:0; table-layout:fixed; width:
   <div class="gate-card" style="max-width:380px;text-align:left">
     <h1 style="text-align:center">COULDN'T READ THE PHOTO</h1>
     <p id="errPlain" style="color:#fff;font-size:16px;line-height:1.45;margin:0 0 12px"></p>
+    <div id="errThumbWrap" hidden style="margin:0 0 12px;text-align:center"><img id="errThumb" alt="" style="max-width:100%;max-height:190px;border-radius:8px;border:1px solid #555"><div style="font-size:12px;color:#aaa;margin-top:4px">This is exactly what was sent to the AI.</div></div>
     <label style="display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#aaa;margin-bottom:5px">Details (send these to Ely if it keeps happening)</label>
     <textarea id="errDetail" readonly style="width:100%;height:120px;font:12px/1.35 monospace;padding:8px;border-radius:8px;border:1px solid #444;background:#1a1a1a;color:#ddd"></textarea>
     <button id="errCopy" type="button">Copy the details</button>
@@ -144,9 +147,14 @@ $('ti-apple').href = BOH_ICON; $('ti-fav').href = BOH_ICON;
 var BOH_PIN = '4821';                       // the PIN for this page -- change it here
 var DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-// the only sections this page shows or ever writes: the Back of House schedule. (Front of house, cashiers and drivers are never touched.)
+// the only schedules this page shows or ever writes: Back of House and Front of House. (Cashiers and drivers are never touched.)
 var BOH_SECTIONS = [['MANAGERS','Managers'],['PIZZA','Pizza'],['KITCHEN','Kitchen'],['PREP','Prep'],['BUS','Bus'],['DISH','Dish'],['UTILITY','Utility']];
-var ROLE_TO_SECTION = {Pizza:'PIZZA', Kitchen:'KITCHEN', Prep:'PREP', Bus:'BUS', Dish:'DISH', Utility:'UTILITY'};
+var FOH_SECTIONS = [['SERVERS','Servers'],['BARTENDERS','Bartenders'],['HOSTS','Hosts']];
+var ALL_SECTIONS = BOH_SECTIONS.concat(FOH_SECTIONS);
+var MODES = { boh:{label:'Back of House', sections:BOH_SECTIONS, readType:'BOH'}, foh:{label:'Front of House', sections:FOH_SECTIONS, readType:'FOH'} };
+var SEC_MODE = {}; BOH_SECTIONS.forEach(function(s){ SEC_MODE[s[0]] = 'boh'; }); FOH_SECTIONS.forEach(function(s){ SEC_MODE[s[0]] = 'foh'; });
+var ROLE_TO_SECTION = {Pizza:'PIZZA', Kitchen:'KITCHEN', Prep:'PREP', Bus:'BUS', Dish:'DISH', Utility:'UTILITY', Server:'SERVERS', Bartender:'BARTENDERS', Host:'HOSTS'};
+var mode = 'boh'; try{ if(localStorage.getItem('boh_mode') === 'foh') mode = 'foh'; }catch(e){}
 
 /* ---- copied from the Darien app so names match exactly ---- */
 var NAME_ALIASES = {
@@ -248,7 +256,7 @@ async function loadRoster(){
 }
 // everyone whose job puts them in a back-of-house section, so they always have a row to type into
 function seededNames(){
-  var out = {}; BOH_SECTIONS.forEach(function(s){ out[s[0]] = {}; });
+  var out = {}; ALL_SECTIONS.forEach(function(s){ out[s[0]] = {}; });
   function add(name, roles){ (roles||[]).forEach(function(r){ var sec = ROLE_TO_SECTION[r]; if(sec) out[sec][name] = 1; }); }
   Object.keys(DEFAULT_ROSTER).forEach(function(n){ if(REMOVED[n]) return; add(n, ROLE_OVERRIDES[n] || DEFAULT_ROSTER[n].map(function(x){return x.role;})); });
   CUSTOM.forEach(function(p){ if(p.is_salaried || REMOVED[p.name]) return; var roles=[]; try{ roles = ROLE_OVERRIDES[p.name] || JSON.parse(p.roles_json||'[]'); }catch(e){} add(p.name, roles); });
@@ -304,23 +312,39 @@ function addDays(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); re
 function weekLabel(ws){ var a=parseYmd(ws), b=addDays(a,6); var l = MONTHS[a.getMonth()]+' '+a.getDate()+'–'+(a.getMonth()===b.getMonth()?'':MONTHS[b.getMonth()]+' ')+b.getDate(); return l; }
 
 function parseBohRaw(str){ try{ var o = str ? JSON.parse(str) : {}; return (o && typeof o==='object') ? o : {}; }catch(e){ return {}; } }
+// Front of House stores a shift as a [start, end] pair; show it as one text like 4PM-C
+function cellText(sec, v){
+  if(v == null || v === '') return '';
+  if(SEC_MODE[sec] === 'foh' && Array.isArray(v)){
+    var st = v[0] == null ? '' : String(v[0]).trim(), en = (v.length > 1 && v[1] != null) ? String(v[1]).trim() : '';
+    if(!st) return ''; if(en === '') return st;
+    if(/^(a|p|am|pm)$/i.test(en)) return /(am|pm)$/i.test(st) ? st : st + en;       // an old AM/PM marker, not an end time
+    return st + '-' + en;
+  }
+  return String(v);
+}
+function valueToPair(val){                       // and back: 4PM-C -> ["4PM","C"], 9AM-5PM -> ["9AM","5PM"], 4PM -> ["4PM",null]
+  var u = String(val == null ? '' : val).trim(); if(!u) return null;
+  var m = u.match(/^(.*?)-(?:C|CL|CLOSE)$/i); if(m && /\d/.test(m[1])) return [m[1].trim(), 'C'];
+  var parts = u.split('-'); if(parts.length === 2 && /\d/.test(parts[0]) && parts[1].trim()) return [parts[0].trim(), parts[1].trim()];
+  return [u, null];
+}
 // turn a stored week into the rows this page shows: stored people + seeded roster people, alphabetical
 function buildWeek(rec, ws){
-  var raw = rec ? parseBohRaw(rec.boh_data) : {};
-  var seeded = seededNames();
-  var sections = {};
-  BOH_SECTIONS.forEach(function(s){
-    var key = s[0], stored = cleanNames(raw[key] || {}), rows = {};
-    Object.keys(stored).forEach(function(n){ var a = stored[n]; var arr=[]; for(var i=0;i<7;i++){ var v = a && a[i]; arr.push(v==null ? '' : String(v)); } rows[n] = arr; });
+  var rawB = rec ? parseBohRaw(rec.boh_data) : {}, rawF = rec ? parseBohRaw(rec.foh_data) : {};
+  var seeded = seededNames(), sections = {};
+  ALL_SECTIONS.forEach(function(s){
+    var key = s[0], raw = SEC_MODE[key] === 'foh' ? rawF : rawB, stored = cleanNames(raw[key] || {}), rows = {};
+    Object.keys(stored).forEach(function(n){ var a = stored[n]; var arr=[]; for(var i=0;i<7;i++){ arr.push(cellText(key, a && a[i])); } rows[n] = arr; });
     Object.keys(seeded[key]).forEach(function(n){ if(!rows[n]) rows[n] = ['','','','','','','']; });
     sections[key] = rows;
   });
-  var base = {}; BOH_SECTIONS.forEach(function(s){ base[s[0]] = {}; Object.keys(sections[s[0]]).forEach(function(n){ base[s[0]][n] = sections[s[0]][n].map(normShift); }); });
+  var base = {}; ALL_SECTIONS.forEach(function(s){ base[s[0]] = {}; Object.keys(sections[s[0]]).forEach(function(n){ base[s[0]][n] = sections[s[0]][n].map(normShift); }); });
   var evs = null; try{ evs = rec && rec.event_data ? JSON.parse(rec.event_data) : null; }catch(e){ evs = null; }
   return {week_start:ws, id: rec ? rec.id : null, exists: !!rec, sections:sections, base:base, events:(Array.isArray(evs)?evs:null), pendingEvents:null, by: rec && rec.last_edited_by, at: rec && rec.last_edited_at};
 }
 async function loadWeeks(keepWs){
-  var recs = await getJSON('darien_schedules?order=week_start.desc&limit=12&select=id,week_start,boh_data,event_data,last_edited_by,last_edited_at');
+  var recs = await getJSON('darien_schedules?order=week_start.desc&limit=12&select=id,week_start,boh_data,foh_data,event_data,last_edited_by,last_edited_at');
   var byWs = {}; recs.forEach(function(r){ byWs[r.week_start] = r; });
   var cur = mondayOf(new Date()), list = {};
   recs.forEach(function(r){ list[r.week_start] = 1; });
@@ -338,10 +362,10 @@ function render(){
   $('prevWk').disabled = idx<=0; $('nextWk').disabled = false;
   var mon = parseYmd(w.week_start);
   var h = '<table class="xl"><thead><tr><th class="nm">Name</th>';
-  var evs = w.pendingEvents || w.events || [];
+  var evs = mode === 'boh' ? (w.pendingEvents || w.events || []) : [];
   for(var i=0;i<7;i++){ var d=addDays(mon,i); h += '<th>'+DAYS[i]+'<br>'+MONTHS[d.getMonth()]+' '+d.getDate()+(evs[i]?'<div class="ev">'+esc(evs[i])+'</div>':'')+'</th>'; }
   h += '</tr></thead><tbody>';
-  BOH_SECTIONS.forEach(function(s){
+  MODES[mode].sections.forEach(function(s){
     var key=s[0], names = Object.keys(w.sections[key]).sort(alphaCmp);
     h += '<tr class="bar"><td colspan="8">'+esc(s[1])+'</td></tr>';
     if(!names.length) h += '<tr><td colspan="8" class="empty-note">nobody in '+esc(s[1])+'</td></tr>';
@@ -356,6 +380,8 @@ function render(){
   });
   h += '</tbody></table>';
   $('sheet').innerHTML = h;
+  $('mBoh').classList.toggle('on', mode === 'boh'); $('mFoh').classList.toggle('on', mode === 'foh');
+  $('photoBtn').textContent = '\uD83D\uDCF7 Upload ' + MODES[mode].label + ' photo';
   var banner = $('banner');
   if(!w.exists){ banner.textContent = 'Nothing is saved for this week yet. Type the schedule, then tap Save.'; banner.hidden = false; } else banner.hidden = true;
   var who = w.by ? ('Last saved by '+w.by+(w.at?' · '+new Date(w.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')) : (w.exists ? '' : '');
@@ -363,33 +389,38 @@ function render(){
   updateDirty();
 }
 function allInputs(){ return Array.prototype.slice.call($('sheet').querySelectorAll('input')); }
-function collectChanges(){
-  var w = weeks[idx], out = [];
-  allInputs().forEach(function(inp){
-    var sec=inp.dataset.sec, name=inp.dataset.name, di=+inp.dataset.di;
-    var val = normShift(inp.value), was = (w.base[sec] && w.base[sec][name]) ? w.base[sec][name][di] : '';
-    if(val !== was) out.push({sec:sec, name:name, di:di, val:val, bad:looksBad(val)});
+function collectChanges(){                       // every changed cell in BOTH schedules (edits are kept in memory, not in the boxes)
+  var w = weeks[idx], out = []; if(!w) return out;
+  ALL_SECTIONS.forEach(function(s){
+    var key = s[0], rows = w.sections[key];
+    Object.keys(rows).forEach(function(n){
+      for(var i=0;i<7;i++){
+        var val = normShift(rows[n][i]), was = (w.base[key] && w.base[key][n]) ? w.base[key][n][i] : '';
+        if(val !== was) out.push({sec:key, name:n, di:i, val:val, bad:looksBad(val), mode:SEC_MODE[key]});
+      }
+    });
   });
   return out;
 }
 function updateDirty(){
   var w0 = weeks[idx], n = collectChanges().length + ((w0 && w0.pendingEvents) ? 1 : 0), b = $('savebtn');
-  allInputs().forEach(function(inp){ var td=inp.parentNode; var w=weeks[idx]; var was=(w.base[inp.dataset.sec]&&w.base[inp.dataset.sec][inp.dataset.name])?w.base[inp.dataset.sec][inp.dataset.name][+inp.dataset.di]:''; td.classList.toggle('chg', normShift(inp.value)!==was); });
+  allInputs().forEach(function(inp){ var td = inp.parentNode, sec = inp.dataset.sec, nm = inp.dataset.name, di = +inp.dataset.di; var was = (w0.base[sec] && w0.base[sec][nm]) ? w0.base[sec][nm][di] : ''; td.classList.toggle('chg', normShift(inp.value) !== was); });
   b.disabled = saving || n===0; b.className = n>0 && !saving ? 'on' : '';
-  b.textContent = saving ? 'Saving…' : (n>0 ? 'Save ('+n+')' : 'Saved');
+  b.textContent = saving ? 'Saving\u2026' : (n>0 ? 'Save ('+n+')' : 'Saved');
 }
 function isDirty(){ var w=weeks[idx]; return collectChanges().length>0 || !!(w && w.pendingEvents); }
 
 /* ---- typing ---- */
 document.addEventListener('input', function(e){
   var inp = e.target; if(!inp || !inp.dataset || !inp.dataset.sec) return;
+  weeks[idx].sections[inp.dataset.sec][inp.dataset.name][+inp.dataset.di] = inp.value;
   var td = inp.parentNode, v = normShift(inp.value);
   td.classList.remove('opener','closer'); var sc = shadeClass(v); if(sc) td.classList.add(sc);
   updateDirty();
 });
 document.addEventListener('change', function(e){           // tidy what was typed (4pm-c -> 4PM-C) when leaving the box
   var inp = e.target; if(!inp || !inp.dataset || !inp.dataset.sec) return;
-  var v = normShift(inp.value); inp.value = v;
+  var v = normShift(inp.value); inp.value = v; weeks[idx].sections[inp.dataset.sec][inp.dataset.name][+inp.dataset.di] = v;
   var td = inp.parentNode; td.classList.toggle('bad', looksBad(v)); td.classList.remove('opener','closer'); var sc = shadeClass(v); if(sc) td.classList.add(sc);
   updateDirty();
 });
@@ -407,26 +438,30 @@ async function save(){
   var w = weeks[idx], changes = collectChanges();
   if(!changes.length && !w.pendingEvents) return;
   var bad = changes.filter(function(c){ return c.bad; });
-  if(bad.length && !confirm(bad.length+' box'+(bad.length>1?'es don\u2019t':' doesn\u2019t')+' look like a time ('+bad.slice(0,3).map(function(c){return c.name+' '+DAYS[c.di]+': '+c.val;}).join(', ')+(bad.length>3?'…':'')+').\n\nSave anyway?')) return;
+  if(bad.length && !confirm(bad.length+' box'+(bad.length>1?'es don\u2019t':' doesn\u2019t')+' look like a time ('+bad.slice(0,3).map(function(c){return c.name+' '+DAYS[c.di]+': '+c.val;}).join(', ')+(bad.length>3?'\u2026':'')+').\n\nSave anyway?')) return;
   saving = true; updateDirty();
   try{
-    var who = (localStorage.getItem('boh_name')||'BOH') + ' (BOH page)', now = new Date().toISOString();
+    var who = (localStorage.getItem('boh_name')||'BOH') + ' (schedule page)', now = new Date().toISOString();
     var rec = null;
-    if(w.id){ var rows = await getJSON('darien_schedules?id=eq.'+w.id+'&select=id,boh_data'); rec = rows[0]||null; }
-    else { var rows2 = await getJSON('darien_schedules?week_start=eq.'+w.week_start+'&select=id,boh_data'); rec = rows2[0]||null; }   // someone may have started this week since you opened it
-    var obj = rec ? parseBohRaw(rec.boh_data) : {MANAGERS:{},PIZZA:{},KITCHEN:{},PREP:{},BUS:{},DISH:{}};
-    BOH_SECTIONS.forEach(function(s){ if(obj[s[0]] !== undefined || changes.some(function(c){return c.sec===s[0];})) obj[s[0]] = cleanNames(obj[s[0]]||{}); });
-    changes.forEach(function(c){
-      var sec = obj[c.sec] || (obj[c.sec] = {});
-      if(!sec[c.name]) sec[c.name] = [null,null,null,null,null,null,null];
-      sec[c.name][c.di] = c.val || null;
-    });
+    if(w.id){ var rows = await getJSON('darien_schedules?id=eq.'+w.id+'&select=id,boh_data,foh_data'); rec = rows[0]||null; }
+    else { var rows2 = await getJSON('darien_schedules?week_start=eq.'+w.week_start+'&select=id,boh_data,foh_data'); rec = rows2[0]||null; }   // someone may have started this week since you opened it
+    var listB = changes.filter(function(c){ return c.mode === 'boh'; }), listF = changes.filter(function(c){ return c.mode === 'foh'; });
+    var objB = rec ? parseBohRaw(rec.boh_data) : {MANAGERS:{},PIZZA:{},KITCHEN:{},PREP:{},BUS:{},DISH:{}};
+    var objF = rec ? parseBohRaw(rec.foh_data) : {SERVERS:{},BARTENDERS:{},HOSTS:{}};
+    function merge(obj, secs, list, conv){
+      secs.forEach(function(s){ if(obj[s[0]] !== undefined || list.some(function(c){ return c.sec === s[0]; })) obj[s[0]] = cleanNames(obj[s[0]] || {}); });
+      list.forEach(function(c){ var sec = obj[c.sec] || (obj[c.sec] = {}); if(!sec[c.name]) sec[c.name] = [null,null,null,null,null,null,null]; sec[c.name][c.di] = conv(c.val); });
+    }
+    if(listB.length) merge(objB, BOH_SECTIONS, listB, function(v){ return v || null; });
+    if(listF.length) merge(objF, FOH_SECTIONS, listF, valueToPair);
     if(rec){
-      var pbody = {boh_data: JSON.stringify(obj), last_edited_by: who, last_edited_at: now};
-      if(w.pendingEvents) pbody.event_data = JSON.stringify(w.pendingEvents);          // only when a photo's Events row was read
+      var pbody = {last_edited_by: who, last_edited_at: now};
+      if(listB.length) pbody.boh_data = JSON.stringify(objB);                     // only the columns that actually changed
+      if(listF.length) pbody.foh_data = JSON.stringify(objF);
+      if(w.pendingEvents) pbody.event_data = JSON.stringify(w.pendingEvents);    // only when a photo's Events row was read
       await req('darien_schedules?id=eq.'+rec.id, {method:'PATCH', headers:{'Content-Type':'application/json','Prefer':'return=minimal'}, body: JSON.stringify(pbody)});
     } else {
-      await req('darien_schedules', {method:'POST', headers:{'Content-Type':'application/json','Prefer':'return=minimal'}, body: JSON.stringify({week_start: w.week_start, boh_data: JSON.stringify(obj), foh_data: JSON.stringify({SERVERS:{},BARTENDERS:{},HOSTS:{}}), cashier_data: '{}', driver_data: '{}', event_data: w.pendingEvents ? JSON.stringify(w.pendingEvents) : undefined, created_at: now, last_edited_by: who, last_edited_at: now})});
+      await req('darien_schedules', {method:'POST', headers:{'Content-Type':'application/json','Prefer':'return=minimal'}, body: JSON.stringify({week_start: w.week_start, boh_data: JSON.stringify(objB), foh_data: JSON.stringify(objF), cashier_data: '{}', driver_data: '{}', event_data: w.pendingEvents ? JSON.stringify(w.pendingEvents) : undefined, created_at: now, last_edited_by: who, last_edited_at: now})});
     }
     saving = false;
     await loadWeeks(w.week_start); render();
@@ -623,6 +658,7 @@ function refreshKnownBoh(){                       // the names the reader double
   CUSTOM.forEach(function(p){ if(p.is_salaried) mg[p.name] = 1; });
   if(w) Object.keys(w.sections.MANAGERS||{}).forEach(function(n){ mg[n] = 1; });
   KNOWN_BOH = {MANAGERS:Object.keys(mg), PIZZA:Object.keys(seeded.PIZZA), KITCHEN:Object.keys(seeded.KITCHEN), PREP:Object.keys(seeded.PREP), BUS:Object.keys(seeded.BUS), DISH:Object.keys(seeded.DISH)};
+  KNOWN_FOH = {SERVERS:Object.keys(seeded.SERVERS), BARTENDERS:Object.keys(seeded.BARTENDERS), HOSTS:Object.keys(seeded.HOSTS)};
 }
 function customNamesForSection(sec){
   var out = [], rev = {}; Object.keys(ROLE_TO_SECTION).forEach(function(r){ rev[ROLE_TO_SECTION[r]] = r; });
@@ -632,7 +668,7 @@ function customNamesForSection(sec){
 
 
 /* ---- when the AI is busy or the connection blips, wait and try again (up to 5 tries) instead of failing; remember WHY if it still fails ---- */
-var __lastAi = null, __nativeFetch = window.fetch.bind(window), __photoInfo = null;
+var __lastAi = null, __aiFirstOk = null, __sentInfo = null, __sentUrl = null, __nativeFetch = window.fetch.bind(window), __photoInfo = null;
 function sleepMs(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function setBusyNote(t){ var m = $('busyMsg'); if(m) m.textContent = t; }
 window.fetch = async function(url, opts){
@@ -643,6 +679,7 @@ window.fetch = async function(url, opts){
       var r = await __nativeFetch(url, opts);
       var transient = [429,500,502,503,504,529].indexOf(r.status) > -1;
       if(r.ok || !transient || attempt >= 4){
+        if(r.ok && !__aiFirstOk && !(opts && /"max_tokens":1[,}]/.test(String(opts.body||'')))){ r.clone().text().then(function(tx){ if(!__aiFirstOk) __aiFirstOk = tx.slice(0, 500); }).catch(function(){}); }
         if(!r.ok){ try{ var tx = await r.clone().text(); __lastAi = { status: r.status, body: tx.slice(0, 700) }; }catch(e){ __lastAi = { status: r.status, body: '' }; } }
         return r;
       }
@@ -669,7 +706,10 @@ function explainAiError(msg){
   if(st === 400 || /invalid_request_error/i.test(body)) return { text:'The AI didn\u2019t accept the photo. Take a new, straight-on picture of the whole schedule and try again.' };
   if(st === 0 || /failed to fetch|load failed|network|connection|timed out|aborted/i.test(s)) return { text:'The connection dropped while it was reading. Stay on this screen, keep the phone awake (and on Wi-Fi if you can), and try again.' };
   if(/JSON|Unexpected token|Unexpected end/i.test(s)) return { text:'The AI answered in a way the app couldn\u2019t use. Try again. If it keeps happening, retake the photo straight-on and in good light.' };
+  if(/UNSUPPORTED_PHOTO/.test(s)) return { text:'This phone saved the photo in a format the AI can\u2019t read (usually HEIC) and couldn\u2019t convert it. Take a screenshot of the photo and upload the screenshot instead, or on the iPhone set Settings, Camera, Formats to Most Compatible.' };
   if(/PHOTO_TOO_BIG/.test(s)) return { text:'That photo is too big for the AI and this phone couldn\u2019t shrink it. Take a new one with the normal camera setting and try again.' };
+  if(/UNSUPPORTED_PHOTO/.test(s)) return { text:'This phone saved the photo in a format the AI can\u2019t read and couldn\u2019t convert it. In the iPhone Settings, Camera, Formats, choose Most Compatible, or take a screenshot of the photo and use that.' };
+  if(/NO_SCHEDULE/.test(s)) return { text:'The AI looked at the photo, as Back of House and as Front of House, and found no shifts in it. Look at the picture below: it is exactly what was sent. If it is sideways, blurry, cut off, or not the Back of House schedule, take a new straight-on picture of the whole grid and try again.', thumb:true };
   if(/couldn.t find a schedule/i.test(s)) return { text: s };
   return { text:'Something unexpected stopped the reading. Try once more. If it fails again, send Ely the details below.' };
 }
@@ -678,7 +718,8 @@ function showAiError(e){
   if(ex.key){ localStorage.removeItem('zp_anthropic_key'); ANTHROPIC_KEY = ''; }
   var w = weeks[idx], info = __photoInfo || {};
   $('errPlain').textContent = ex.text;
-  $('errDetail').value = ['Time: '+new Date().toISOString(), 'Page: BOH schedule', 'Week: '+(w?weekLabel(w.week_start):'?'), 'What happened: '+msg.slice(0, 500), 'AI status: '+(__lastAi ? __lastAi.status : 'none'), 'AI reply: '+(__lastAi ? __lastAi.body.slice(0, 400) : 'none'), 'Photo: '+(info.name||'?')+', '+(info.size ? Math.round(info.size/1024)+' KB' : '?')+', '+(info.type||'?'), 'Phone: '+navigator.userAgent].join('\n');
+  $('errDetail').value = ['Time: '+new Date().toISOString(), 'Page: BOH schedule', 'Week: '+(w?weekLabel(w.week_start):'?'), 'What happened: '+msg.slice(0, 500), 'AI status: '+(__lastAi ? __lastAi.status : 'none'), 'AI reply: '+(__lastAi ? __lastAi.body.slice(0, 400) : 'none'), 'Photo picked: '+(info.name||'?')+', '+(info.size ? Math.round(info.size/1024)+' KB' : '?')+', '+(info.type||'?'), 'Sent to the AI: '+(__sentInfo||'nothing yet'), 'AI first reply: '+(__aiFirstOk||'none'), 'Phone: '+navigator.userAgent].join('\n');
+  var tw = $('errThumbWrap'); if(ex.thumb && __sentUrl){ $('errThumb').src = __sentUrl; tw.hidden = false; } else tw.hidden = true;
   $('errGate').hidden = false;
 }
 $('errClose').addEventListener('click', function(){ $('errGate').hidden = true; });
@@ -718,70 +759,113 @@ function askKey(){
 function setBusy(on, title, msg){ $('busy').hidden = !on; if(on){ $('busyTitle').textContent = title||'READING\u2026'; $('busyMsg').textContent = msg||''; } }
 
 /* ---- photo -> a sized JPEG the AI can take ---- */
-function prepImage(file){
+function fileToDataUrl(file){
   return new Promise(function(resolve, reject){
-    var done = false; function fin(v){ if(done) return; done = true; resolve(v); }
     var fr = new FileReader();
-    fr.onerror = function(){ if(!done){ done = true; reject(new Error('Could not open that photo')); } };
-    fr.onload = function(){
-      var url = fr.result, img = new Image();
-      setTimeout(function(){ fin(url); }, 6000);          // if the phone stalls decoding it, send the photo as it is
-      img.onload = function(){
-        try{
-          var max = 2400, w = img.naturalWidth, h = img.naturalHeight;
-          if(!(Math.max(w,h) > max || file.size > 1800000)){ fin(url); return; }
-          var s = Math.min(1, max/Math.max(w,h)), c = document.createElement('canvas'); c.width = Math.round(w*s); c.height = Math.round(h*s);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); fin(c.toDataURL('image/jpeg', 0.9));
-        }catch(e){ fin(url); }
-      };
-      img.onerror = function(){ fin(url); };
-      img.src = url;
-    };
+    fr.onerror = function(){ reject(new Error('Could not open that photo')); };
+    fr.onload = function(){ resolve(fr.result); };
     fr.readAsDataURL(file);
+  });
+}
+// A re-drawn, shrunken JPEG of the photo (upright, at most 2400px). Returns null if this phone can't do it.
+function shrinkImage(dataUrl){
+  return new Promise(function(resolve){
+    var done = false; function fin(v){ if(done) return; done = true; resolve(v); }
+    var img = new Image();
+    setTimeout(function(){ fin(null); }, 8000);
+    img.onload = function(){
+      try{
+        var max = 2400, w = img.naturalWidth, h = img.naturalHeight; if(!w || !h){ fin(null); return; }
+        var s = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); fin(c.toDataURL('image/jpeg', 0.9));
+      }catch(e){ fin(null); }
+    };
+    img.onerror = function(){ fin(null); };
+    img.src = dataUrl;
+  });
+}
+function describeImage(dataUrl){
+  return new Promise(function(resolve){
+    var kb = Math.round(dataUrl.length * 0.75 / 1024), mime = (dataUrl.split(';')[0].split(':')[1] || '?'), img = new Image(), done = false;
+    function fin(w, h){ if(done) return; done = true; resolve(mime + ', ' + (w ? w + 'x' + h + ', ' : '') + kb + ' KB'); }
+    setTimeout(function(){ fin(0, 0); }, 1500); img.onload = function(){ fin(img.naturalWidth, img.naturalHeight); }; img.onerror = function(){ fin(0, 0); }; img.src = dataUrl;
   });
 }
 
 /* ---- what the AI read goes INTO the grid for her to check; nothing is saved until she taps Save ---- */
-function applyParsed(data, events){
-  var w = weeks[idx], cleaned = {}, changed = 0;
-  BOH_SECTIONS.forEach(function(s){ cleaned[s[0]] = cleanNames((data && data[s[0]]) || {}); });
-  BOH_SECTIONS.forEach(function(s){
+function applyParsed(data, events, m){
+  var w = weeks[idx], cleaned = {}, secs = MODES[m].sections;
+  secs.forEach(function(s){ cleaned[s[0]] = cleanNames((data && data[s[0]]) || {}); });
+  secs.forEach(function(s){
     var key = s[0], rows = w.sections[key], parsed = cleaned[key];
     Object.keys(parsed).forEach(function(n){ if(!rows[n]){ rows[n] = ['','','','','','','']; w.base[key][n] = ['','','','','','','']; } });
-    Object.keys(rows).forEach(function(n){          // the photo is the whole schedule: anything not in it is cleared
+    Object.keys(rows).forEach(function(n){          // the photo is the whole schedule: anyone not in it is cleared (only in the schedule the photo is of)
       var arr = parsed[n];
-      for(var i=0;i<7;i++){ var v = (arr && arr[i]!=null && arr[i]!=='') ? String(arr[i]) : ''; rows[n][i] = v; }
+      for(var i=0;i<7;i++){ rows[n][i] = (arr && arr[i] != null && arr[i] !== '') ? cellText(key, arr[i]) : ''; }
     });
   });
-  if(Array.isArray(events) && events.length===7 && events.some(function(e){ return e; })) w.pendingEvents = events.map(function(e){ return e ? String(e) : null; });
+  if(m === 'boh' && Array.isArray(events) && events.length===7 && events.some(function(e){ return e; })) w.pendingEvents = events.map(function(e){ return e ? String(e) : null; });
   render();
 }
-function seenAnyShift(data){ var any=false; BOH_SECTIONS.forEach(function(s){ var sec=data&&data[s[0]]; if(sec) Object.keys(sec).forEach(function(n){ if(Array.isArray(sec[n]) && sec[n].some(function(v){return v;})) any=true; }); }); return any; }
+function seenAnyShift(data, m){
+  var any = false;
+  MODES[m].sections.forEach(function(s){
+    var sec = data && data[s[0]];
+    if(sec && typeof sec === 'object') Object.keys(sec).forEach(function(n){ var row = sec[n]; if(Array.isArray(row) && row.some(function(v){ return Array.isArray(v) ? !!v[0] : !!v; })) any = true; });
+  });
+  return any;
+}
 
 $('photoBtn').addEventListener('click', async function(){
   if(!ANTHROPIC_KEY){ var got = await askKey(); if(!got) return; }
   var w = weeks[idx];
   if(isDirty() && !confirm('You have changes that aren\u2019t saved. A photo will replace what\u2019s on screen.\n\nContinue?')) return;
-  if(!confirm('Read a schedule photo into the week of '+weekLabel(w.week_start)+'?\n\nIt fills in the grid so you can check it. Nothing is saved until you tap Save.')) return;
+  if(!confirm('Read a '+MODES[mode].label+' photo into the week of '+weekLabel(w.week_start)+'?\n\nIt fills in the grid so you can check it. Nothing is saved until you tap Save.')) return;
   $('photoFile').value = ''; $('photoFile').click();
 });
 $('photoFile').addEventListener('change', async function(){
   var f = this.files && this.files[0]; if(!f) return;
-  var w = weeks[idx]; __photoInfo = { name: f.name, size: f.size, type: f.type }; __lastAi = null;
+  var w = weeks[idx]; __photoInfo = { name: f.name, size: f.size, type: f.type }; __lastAi = null; __aiFirstOk = null; __sentInfo = null; __sentUrl = null;
   try{
     setBusy(true, 'READING THE PHOTO', 'This takes about a minute. Keep this screen open.');
     await keepAwake(true);
-    var dataUrl = await prepImage(f);
-    if(dataUrl.length * 0.75 > 5000000) throw new Error('PHOTO_TOO_BIG');
+    var raw = await fileToDataUrl(f);
+    var mime = (raw.split(';')[0].split(':')[1] || '').toLowerCase();
+    var sendable = /^image\/(jpeg|png|webp|gif)$/.test(mime) && raw.length * 0.75 <= 4600000;      // the AI takes up to 5 MB of these types
+    // Try 1: the photo exactly as it was taken (this is what the Darien app sends). Try 2, only if nothing was found: a shrunken, re-drawn copy.
+    var forms = sendable ? ['original', 'shrunk'] : ['shrunk'];
+    var order = [mode, mode === 'boh' ? 'foh' : 'boh'];                    // if it is not the schedule on screen, it may be the other one
+    var found = null, lastErr = null;
     refreshKnownBoh();
-    var data = await readScheduleImage(dataUrl, 'BOH');
-    if(!data || typeof data !== 'object' || !seenAnyShift(data)) throw new Error('I couldn\u2019t find a schedule in that photo. Try a clearer, straight-on picture of the whole grid.');
-    setBusyNote('Reading the events line\u2026');
-    var ev = null; try{ ev = await readEventsFromBOH(dataUrl); }catch(e){ ev = null; }
+    outer:
+    for(var fi = 0; fi < forms.length; fi++){
+      var url = forms[fi] === 'original' ? raw : await shrinkImage(raw);
+      if(!url){ if(!sendable) throw new Error(/^image\/(jpeg|png|webp|gif)$/.test(mime) ? 'PHOTO_TOO_BIG' : 'UNSUPPORTED_PHOTO'); continue; }
+      if(url.length * 0.75 > 5000000){ if(!sendable && fi === forms.length - 1) throw new Error('PHOTO_TOO_BIG'); continue; }
+      __sentUrl = url; __sentInfo = forms[fi] + ': ' + await describeImage(url);
+      for(var mi = 0; mi < order.length; mi++){
+        var m = order[mi];
+        if(fi > 0) setBusyNote('Found nothing. Trying the picture a different way\u2026');
+        else if(mi > 0) setBusyNote('No ' + MODES[order[0]].label + ' shifts in it. Trying it as ' + MODES[m].label + '\u2026');
+        try{
+          var got = await readScheduleImage(url, MODES[m].readType);
+          if(got && typeof got === 'object' && seenAnyShift(got, m)){ found = { data: got, mode: m, url: url }; break outer; }
+          lastErr = new Error('NO_SCHEDULE');
+        }catch(e){
+          if(/JSON|Unexpected token|Unexpected end/i.test(String(e && e.message))){ lastErr = e; continue; }   // garbled answer: try the next way
+          throw e;
+        }
+      }
+    }
+    if(!found) throw (lastErr || new Error('NO_SCHEDULE'));
+    var data = found.data, usedUrl = found.url, switched = found.mode !== mode;
+    if(switched){ mode = found.mode; try{ localStorage.setItem('boh_mode', mode); }catch(e){} }
+    var ev = null;
+    if(found.mode === 'boh'){ setBusyNote('Reading the events line\u2026'); try{ ev = await readEventsFromBOH(usedUrl); }catch(e){ ev = null; } }
     await keepAwake(false); setBusy(false);
-    applyParsed(data, ev);
+    applyParsed(data, ev, found.mode);
     var n = collectChanges().length;
-    toast('Photo read \u2014 check it, then tap Save ('+n+' change'+(n===1?'':'s')+')');
+    toast((switched ? 'That was a ' + MODES[found.mode].label + ' schedule, so it is in ' + MODES[found.mode].label + '. ' : '') + 'Check it, then tap Save (' + n + ' change' + (n===1?'':'s') + ')');
     $('sheet').scrollTop = 0;
   }catch(e){
     await keepAwake(false); setBusy(false);
@@ -789,6 +873,11 @@ $('photoFile').addEventListener('change', async function(){
   }
 });
 loadKey();
+
+/* ---- Back of House / Front of House ---- */
+function setMode(m){ mode = m; try{ localStorage.setItem('boh_mode', m); }catch(e){} render(); $('sheet').scrollTop = 0; }
+$('mBoh').addEventListener('click', function(){ setMode('boh'); });
+$('mFoh').addEventListener('click', function(){ setMode('foh'); });
 
 /* ---- buttons ---- */
 function leaveOk(){ return !isDirty() || confirm('Throw away the changes you haven\u2019t saved?'); }
