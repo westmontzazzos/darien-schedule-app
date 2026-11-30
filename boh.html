@@ -116,6 +116,16 @@ table.xl{ border-collapse:separate; border-spacing:0; table-layout:fixed; width:
     <div class="gate-err" id="keyErr"></div>
   </div>
 </div>
+<div class="gate" id="errGate" hidden style="z-index:95;background:rgba(0,0,0,.93)">
+  <div class="gate-card" style="max-width:380px;text-align:left">
+    <h1 style="text-align:center">COULDN'T READ THE PHOTO</h1>
+    <p id="errPlain" style="color:#fff;font-size:16px;line-height:1.45;margin:0 0 12px"></p>
+    <label style="display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#aaa;margin-bottom:5px">Details (send these to Ely if it keeps happening)</label>
+    <textarea id="errDetail" readonly style="width:100%;height:120px;font:12px/1.35 monospace;padding:8px;border-radius:8px;border:1px solid #444;background:#1a1a1a;color:#ddd"></textarea>
+    <button id="errCopy" type="button">Copy the details</button>
+    <button id="errClose" type="button" style="background:#333">Close</button>
+  </div>
+</div>
 <div class="gate" id="busy" hidden style="z-index:90;background:rgba(0,0,0,.88)">
   <div class="gate-card"><div class="spin"></div><h1 id="busyTitle">READING…</h1><p id="busyMsg"></p></div>
 </div>
@@ -620,6 +630,72 @@ function customNamesForSection(sec){
   return out;
 }
 
+
+/* ---- when the AI is busy or the connection blips, wait and try again (up to 5 tries) instead of failing; remember WHY if it still fails ---- */
+var __lastAi = null, __nativeFetch = window.fetch.bind(window), __photoInfo = null;
+function sleepMs(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function setBusyNote(t){ var m = $('busyMsg'); if(m) m.textContent = t; }
+window.fetch = async function(url, opts){
+  if(String(url).indexOf('api.anthropic.com') < 0) return __nativeFetch(url, opts);
+  var base = window.__retryBase || 2000;
+  for(var attempt = 0; ; attempt++){
+    try{
+      var r = await __nativeFetch(url, opts);
+      var transient = [429,500,502,503,504,529].indexOf(r.status) > -1;
+      if(r.ok || !transient || attempt >= 4){
+        if(!r.ok){ try{ var tx = await r.clone().text(); __lastAi = { status: r.status, body: tx.slice(0, 700) }; }catch(e){ __lastAi = { status: r.status, body: '' }; } }
+        return r;
+      }
+      var ra = parseFloat(r.headers && r.headers.get && r.headers.get('retry-after'));
+      setBusyNote(r.status === 429 ? 'The AI is getting a lot of requests. Waiting a moment and trying again\u2026' : 'The AI is busy. Trying again\u2026');
+      await sleepMs(isFinite(ra) ? Math.min(ra * 1000, 30000) : base * Math.pow(2, attempt));
+    }catch(e){
+      if(attempt >= 4){ __lastAi = { status: 0, body: String(e && e.message || e) }; throw e; }
+      setBusyNote('Connection hiccup. Trying again\u2026'); await sleepMs(base * Math.pow(2, attempt));
+    }
+  }
+};
+var wakeLock = null;
+async function keepAwake(on){ try{ if(on){ if(navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } else if(wakeLock){ await wakeLock.release(); wakeLock = null; } }catch(e){} }
+
+function explainAiError(msg){
+  var s = String(msg||''), st = __lastAi ? __lastAi.status : null, body = (__lastAi && __lastAi.body || '') + ' ' + s;
+  if(st === 401 || /authentication_error|invalid x-api-key|invalid api key/i.test(body)) return { key:true, text:'The AI key on this phone was refused. Ask Ely for the right key, then tap the photo button again to enter it.' };
+  if(/credit balance|billing|purchase credits|plans & billing/i.test(body)) return { text:'The Anthropic account behind this key is out of credit. Add credit at console.anthropic.com, or use the same key the Darien app uses.' };
+  if(st === 403 || st === 404 || /permission_error|not_found_error|model.*(not found|not available)/i.test(body)) return { key:true, text:'This key isn\u2019t allowed to use the AI the app needs. It is probably a key from a different Anthropic account. Use the same key the Darien app uses.' };
+  if(st === 429 || /rate_limit/i.test(body)) return { text:'The AI said it was getting too many requests, even after waiting. Wait a minute or two and try again.' };
+  if(st === 529 || /overloaded/i.test(body)) return { text:'The AI service is very busy right now. Try again in a few minutes.' };
+  if(st === 413 || /too large|exceeds|5 MB|image.*(size|too big)/i.test(body)) return { text:'The photo was too big for the AI. Take a new one (the normal camera setting is fine) and try again.' };
+  if(st === 400 || /invalid_request_error/i.test(body)) return { text:'The AI didn\u2019t accept the photo. Take a new, straight-on picture of the whole schedule and try again.' };
+  if(st === 0 || /failed to fetch|load failed|network|connection|timed out|aborted/i.test(s)) return { text:'The connection dropped while it was reading. Stay on this screen, keep the phone awake (and on Wi-Fi if you can), and try again.' };
+  if(/JSON|Unexpected token|Unexpected end/i.test(s)) return { text:'The AI answered in a way the app couldn\u2019t use. Try again. If it keeps happening, retake the photo straight-on and in good light.' };
+  if(/PHOTO_TOO_BIG/.test(s)) return { text:'That photo is too big for the AI and this phone couldn\u2019t shrink it. Take a new one with the normal camera setting and try again.' };
+  if(/couldn.t find a schedule/i.test(s)) return { text: s };
+  return { text:'Something unexpected stopped the reading. Try once more. If it fails again, send Ely the details below.' };
+}
+function showAiError(e){
+  var msg = String(e && e.message || e), ex = explainAiError(msg);
+  if(ex.key){ localStorage.removeItem('zp_anthropic_key'); ANTHROPIC_KEY = ''; }
+  var w = weeks[idx], info = __photoInfo || {};
+  $('errPlain').textContent = ex.text;
+  $('errDetail').value = ['Time: '+new Date().toISOString(), 'Page: BOH schedule', 'Week: '+(w?weekLabel(w.week_start):'?'), 'What happened: '+msg.slice(0, 500), 'AI status: '+(__lastAi ? __lastAi.status : 'none'), 'AI reply: '+(__lastAi ? __lastAi.body.slice(0, 400) : 'none'), 'Photo: '+(info.name||'?')+', '+(info.size ? Math.round(info.size/1024)+' KB' : '?')+', '+(info.type||'?'), 'Phone: '+navigator.userAgent].join('\n');
+  $('errGate').hidden = false;
+}
+$('errClose').addEventListener('click', function(){ $('errGate').hidden = true; });
+$('errCopy').addEventListener('click', function(){ var ta = $('errDetail'); ta.select(); try{ if(navigator.clipboard) navigator.clipboard.writeText(ta.value); else document.execCommand('copy'); }catch(e){ try{ document.execCommand('copy'); }catch(e2){} } toast('Copied'); });
+
+/* a one-token test, so a wrong or empty-account key is caught the moment it is typed, not after a minute of reading */
+async function checkKey(k){
+  __lastAi = null;
+  try{
+    var r = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', headers:{ 'Content-Type':'application/json', 'x-api-key':k, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' }, body: JSON.stringify({ model:'claude-opus-4-8', max_tokens:1, messages:[{ role:'user', content:'hi' }] }) });
+    if(r.ok) return { ok:true };
+    var tx = ''; try{ tx = await r.clone().text(); }catch(e){}
+    __lastAi = { status:r.status, body:tx.slice(0,700) }; var ex = explainAiError('HTTP '+r.status+' '+tx);
+    return { ok:false, text: ex.text };
+  }catch(e){ return { ok:true, unverified:true }; }          // no connection to test with: save it anyway
+}
+
 /* ---- the key (kept on this phone, same place the Darien app keeps it) ---- */
 function loadKey(){
   try{ var q = new URLSearchParams(location.search).get('key'); if(q && q.indexOf('sk-ant-')===0){ localStorage.setItem('zp_anthropic_key', q); history.replaceState(null,'',location.pathname); } }catch(e){}
@@ -628,7 +704,14 @@ function loadKey(){
 function askKey(){
   return new Promise(function(resolve){
     var g = $('keyGate'); g.hidden = false; $('keyErr').textContent=''; $('keyInput').value=''; setTimeout(function(){ $('keyInput').focus(); }, 50);
-    $('keyGo').onclick = function(){ var v=$('keyInput').value.trim(); if(v.indexOf('sk-ant-')!==0){ $('keyErr').textContent='That doesn\u2019t look right \u2014 it should start with sk-ant-'; return; } localStorage.setItem('zp_anthropic_key', v); ANTHROPIC_KEY=v; g.hidden=true; resolve(true); };
+    $('keyGo').onclick = async function(){
+      var v = $('keyInput').value.trim().replace(/\s+/g,'');
+      if(v.indexOf('sk-ant-')!==0){ $('keyErr').textContent='That doesn\u2019t look right \u2014 it should start with sk-ant-'; return; }
+      $('keyGo').disabled = true; $('keyErr').textContent = 'Checking the key\u2026';
+      var res = await checkKey(v); $('keyGo').disabled = false;
+      if(!res.ok){ $('keyErr').textContent = res.text; return; }
+      localStorage.setItem('zp_anthropic_key', v); ANTHROPIC_KEY = v; g.hidden = true; resolve(true);
+    };
     $('keyCancel').onclick = function(){ g.hidden=true; resolve(false); };
   });
 }
@@ -684,25 +767,25 @@ $('photoBtn').addEventListener('click', async function(){
 });
 $('photoFile').addEventListener('change', async function(){
   var f = this.files && this.files[0]; if(!f) return;
-  var w = weeks[idx];
+  var w = weeks[idx]; __photoInfo = { name: f.name, size: f.size, type: f.type }; __lastAi = null;
   try{
     setBusy(true, 'READING THE PHOTO', 'This takes about a minute. Keep this screen open.');
+    await keepAwake(true);
     var dataUrl = await prepImage(f);
+    if(dataUrl.length * 0.75 > 5000000) throw new Error('PHOTO_TOO_BIG');
     refreshKnownBoh();
     var data = await readScheduleImage(dataUrl, 'BOH');
     if(!data || typeof data !== 'object' || !seenAnyShift(data)) throw new Error('I couldn\u2019t find a schedule in that photo. Try a clearer, straight-on picture of the whole grid.');
-    $('busyMsg').textContent = 'Reading the events line\u2026';
+    setBusyNote('Reading the events line\u2026');
     var ev = null; try{ ev = await readEventsFromBOH(dataUrl); }catch(e){ ev = null; }
-    setBusy(false);
+    await keepAwake(false); setBusy(false);
     applyParsed(data, ev);
     var n = collectChanges().length;
     toast('Photo read \u2014 check it, then tap Save ('+n+' change'+(n===1?'':'s')+')');
     $('sheet').scrollTop = 0;
   }catch(e){
-    setBusy(false);
-    var msg = String(e && e.message || e);
-    if(/authentication|invalid x-api-key|invalid api key|401/i.test(msg)){ localStorage.removeItem('zp_anthropic_key'); ANTHROPIC_KEY=''; toast('That AI key was refused. Tap the photo button to enter it again.', true); }
-    else toast('Could not read the photo: '+msg.slice(0,140), true);
+    await keepAwake(false); setBusy(false);
+    showAiError(e);
   }
 });
 loadKey();
