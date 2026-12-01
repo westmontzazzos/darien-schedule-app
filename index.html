@@ -10788,7 +10788,7 @@ function computeWeekDailyLaborCost(bohObj, fohObj, cshObj, drvObj) {
   ['MANAGERS','PIZZA','KITCHEN','PREP','BUS','DISH','UTILITY'].forEach(function(sec){ addBOHStyle(bohObj && bohObj[sec]); });
   ['SERVERS','BARTENDERS','HOSTS'].forEach(function(sec){ addFOHStyle(fohObj && fohObj[sec]); });
   addFOHStyle(cshObj);
-  addBOHStyle(drvObj);
+  // Drivers cost nothing (no wage, no salary): never part of labor cost, same as the Heat Map. drvObj is accepted but ignored.
   return daily;
 }
 
