@@ -10087,6 +10087,35 @@ function buildOTTableRows(person){
   rows += '<tr class="total-row"><td colspan="2">Week Total</td><td class="reg">' + weekRegTotal.toFixed(1) + 'h</td><td class="ot">' + weekOtTotal.toFixed(1) + 'h</td><td>' + (weekRegTotal+weekOtTotal).toFixed(1) + 'h</td></tr>';
   return rows;
 }
+// Shared print path for every printout. One hidden frame, never two: the old
+// frame is removed before a new print starts and again once the print sheet
+// closes. Printing from a new window is deliberately NOT used: in the
+// home-screen app that window has no way back and the app looks frozen.
+function zpPrintHtml(html, delay) {
+  try { var old = document.getElementById('zp-print-frame'); if(old && old.parentNode) old.parentNode.removeChild(old); } catch(e) {}
+  var iframe = document.createElement('iframe');
+  iframe.id = 'zp-print-frame';
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
+  document.body.appendChild(iframe);
+  var doc = iframe.contentDocument;
+  doc.open(); doc.write(html); doc.close();
+  var cleaned = false;
+  function cleanup() {
+    if(cleaned) return; cleaned = true;
+    try { if(iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch(e) {}
+    try { window.focus(); } catch(e) {}
+  }
+  setTimeout(function(){
+    try {
+      var cw = iframe.contentWindow;
+      cw.onafterprint = cleanup;
+      cw.focus();
+      cw.print();
+    } catch(e) { cleanup(); }
+  }, delay || 400);
+}
+
 function printOTDetail() {
   if(!_otDetailCurrent) return;
   var person = _otDetailCurrent;
@@ -10117,10 +10146,8 @@ function printOTDetail() {
       + '<table><thead><tr><th>Day</th><th>Date</th><th>Regular</th><th>Overtime</th><th>Total</th></tr></thead><tbody>'
       + buildOTTableRows(person) + '</tbody></table>';
   }
-  html += '<script>window.print();<\/script></body></html>';
-  var w = window.open('', '_blank');
-  w.document.write(html);
-  w.document.close();
+  html += '</body></html>';
+  zpPrintHtml(html, 400);
 }
 
 function openEditAliasesModal(origName, displayName) {
@@ -13131,23 +13158,9 @@ function printScheduleErrors() {
     + '<h1>⚠️ Schedule Error Report — Zazzo\'s</h1>'
     + '<p style="color:#666;font-size:11px;margin-bottom:16px;">'+total+' issue(s) — organized by day</p>'
     + bodyHtml
-    + '<p style="margin-top:20px;font-size:10px;color:#aaa;">Printed from Zazzo\'s scheduling app</p>'
-    
-  // Use hidden iframe so iOS doesn't lose the app on print
-  var iframeId = 'zp-print-frame';
-  var existing = document.getElementById(iframeId);
-  if(existing) existing.remove();
-  var iframe = document.createElement('iframe');
-  iframe.id = iframeId;
-  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
-  document.body.appendChild(iframe);
-  iframe.contentDocument.open();
-  iframe.contentDocument.write(printHtml);
-  iframe.contentDocument.close();
-  setTimeout(function(){
-    iframe.contentWindow.focus();
-    iframe.contentWindow.print();
-  }, 400);
+    + '<p style="margin-top:20px;font-size:10px;color:#aaa;">Printed from Zazzo\'s scheduling app</p>';
+
+  zpPrintHtml(printHtml, 400);
 }
 
 
@@ -14313,13 +14326,7 @@ function printDomsNotes() {
   var html = '<!DOCTYPE html><html><head><title>Dom\'s Notes</title><style>body{font-family:Arial,sans-serif;padding:28px;font-size:13px;}h1{font-size:18px;color:#c8102e;margin:0 0 4px;}@media print{button{display:none;}}</style></head><body>'
     + '<h1>Dom\'s Notes</h1><p style="color:#888;font-size:11px;margin:0 0 20px;">'+dateStr+'</p>'
     + body + '<\/body><\/html>';
-  var iframe = document.createElement('iframe');
-  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
-  document.body.appendChild(iframe);
-  iframe.contentDocument.open();
-  iframe.contentDocument.write(html);
-  iframe.contentDocument.close();
-  setTimeout(function(){ iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 400);
+  zpPrintHtml(html, 400);
 }
 // Pulls EVERY recent note (active or archived — a republish must never wipe out
 // an older note's outstanding acknowledgment requirement) and queues up every
@@ -14462,13 +14469,7 @@ function printRulesPage() {
     + '<p style="color:#888;font-size:11px;margin:0 0 20px;">Printed ' + new Date().toLocaleDateString() + '</p>'
     + body
     + '</body></html>';
-  var iframe = document.createElement('iframe');
-  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
-  document.body.appendChild(iframe);
-  iframe.contentDocument.open();
-  iframe.contentDocument.write(html);
-  iframe.contentDocument.close();
-  setTimeout(function(){ iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 400);
+  zpPrintHtml(html, 400);
 }
 
 // Shared styling for the three printable paper forms below -- Zazzo's
@@ -14513,13 +14514,7 @@ function formPageHead(title) {
 function printFormHTML(docTitle, bodyHtml) {
   var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+docTitle+'</title>'
     + formPrintCSS() + '</head><body>' + bodyHtml + '</body></html>';
-  var iframe = document.createElement('iframe');
-  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
-  document.body.appendChild(iframe);
-  iframe.contentDocument.open();
-  iframe.contentDocument.write(html);
-  iframe.contentDocument.close();
-  setTimeout(function(){ iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 500);
+  zpPrintHtml(html, 500);
 }
 
 function printPayrollAdjustmentForm() {
@@ -14690,13 +14685,7 @@ function printDomsNoteFromAck(note, user) {
   var html = '<!DOCTYPE html><html><head><title>Dom\'s Notes</title><style>body{font-family:Arial,sans-serif;padding:28px;font-size:13px;}h1{font-size:18px;color:#c8102e;}<\/style><\/head><body>'
     + '<h1>Dom\'s Notes</h1><p style="color:#888;font-size:11px;margin:0 0 20px;">'+dateStr+'</p>'
     + body + '<\/body><\/html>';
-  var iframe = document.createElement('iframe');
-  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
-  document.body.appendChild(iframe);
-  iframe.contentDocument.open();
-  iframe.contentDocument.write(html);
-  iframe.contentDocument.close();
-  setTimeout(function(){ iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 400);
+  zpPrintHtml(html, 400);
 }
 
 </script>
@@ -14932,13 +14921,7 @@ function printSchedSection(range) {
     + bodyHtml
     + '<\/body><\/html>';
 
-  var iframe = document.createElement('iframe');
-  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
-  document.body.appendChild(iframe);
-  iframe.contentDocument.open();
-  iframe.contentDocument.write(html);
-  iframe.contentDocument.close();
-  setTimeout(function(){ iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 400);
+  zpPrintHtml(html, 400);
 }
 </script>
 
