@@ -4957,6 +4957,13 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
       <div class="TO-Accordion-body TO-form" id="timeoff-add-body" style="display:none;"></div>
     </div>
+    <div class="TO-Accordion">
+      <div class="TO-Accordion-head" onclick="toggleAvailSection()">
+        <div class="TO-Accordion-head-title">STAFF AVAILABILITY</div>
+        <div class="TO-Accordion-chevron" id="timeoff-avail-chevron">▼</div>
+      </div>
+      <div class="TO-Accordion-body" id="timeoff-avail-body" style="display:none;"></div>
+    </div>
   </div>
 </div>
 
@@ -5937,6 +5944,33 @@ function toggleTimeOffSection(which) {
   }
 }
 
+var AVAIL_LABEL = {off:'Not available', all:'All day', am:'Morning', pm:'Evening'};
+function toggleAvailSection() {
+  var body = document.getElementById('timeoff-avail-body'), chev = document.getElementById('timeoff-avail-chevron');
+  var opening = body.style.display === 'none';
+  body.style.display = opening ? 'block' : 'none';
+  chev.textContent = opening ? '▲' : '▼';
+  if(opening) loadAvailabilityList();
+}
+function loadAvailabilityList() {
+  var el = document.getElementById('timeoff-avail-body');
+  el.innerHTML = '<div style="font-size:13px;color:var(--gray-600);padding:10px 0;">Loading…</div>';
+  fetch(SUPABASE_URL + '/rest/v1/staff_availability?location=eq.darien&select=name,days,confirmed_at&order=name', {
+    headers: {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}
+  }).then(function(r){ return r.ok ? r.json() : []; }).then(function(rows){
+    if(!rows.length) { el.innerHTML = '<div style="font-size:13px;color:var(--gray-600);padding:10px 0;">No availability entered yet.</div>'; return; }
+    var dn = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    el.innerHTML = rows.map(function(r){
+      var d = new Date(r.confirmed_at);
+      return '<div class="TO-entry" style="display:block;"><div class="TO-entry-name">'+r.name+'</div>'
+        + '<div class="TO-entry-meta">Updated '+(d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(-2)+'</div>'
+        + '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px;font-size:11px;text-align:center;">'
+        + dn.map(function(n,i){ var v = (r.days||{})[String(i)]; return '<div style="background:'+(v==='off'?'#f3f3f3':'#eaf6ee')+';border-radius:6px;padding:4px 2px;"><b>'+n+'</b><br>'+(AVAIL_LABEL[v]||'—')+'</div>'; }).join('')
+        + '</div></div>';
+    }).join('');
+  }).catch(function(){ el.innerHTML = '<div style="font-size:13px;color:#c8102e;padding:10px 0;">Could not load availability.</div>'; });
+}
+
 function loadTimeOffList() {
   document.getElementById('timeoff-review-body').innerHTML = '<div style="font-size:13px;color:var(--gray-600);padding:10px 0;">Loading…</div>';
   fetch(SUPABASE_URL + '/rest/v1/time_off_requests?location=eq.darien&select=id,name,request_date,shift_type,covered,covered_by,status,requested_by&order=request_date', {
@@ -5958,8 +5992,11 @@ function renderTimeOffReview() {
     var dot = '<span class="TO-cover-dot" title="'+(covered?'Shift covered':'Not covered yet -- click to mark covered')+'" onclick="toggleTimeOffCovered('+r.id+', '+covered+', this)" style="display:inline-block;width:14px;height:14px;border-radius:'+(covered?'3px':'50%')+';background:'+(covered?'#2E9E4F':'#E8B84B')+';cursor:pointer;margin-right:8px;flex-shrink:0;"></span>';
     var pending = r.status === 'pending';
     var st = pending
-      ? '<span style="font-weight:700;color:#c77700;">PENDING</span> <span onclick="approveTimeOffRequest('+r.id+', this)" style="display:inline-block;margin-left:6px;background:#2E9E4F;color:#fff;font-weight:700;font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;">APPROVE</span>'
-      : '<span style="font-weight:700;color:#2E9E4F;">APPROVED</span>';
+      ? '<span style="font-weight:700;color:#c77700;">PENDING</span> <span onclick="decideTimeOffRequest('+r.id+', \'approved\', this)" style="display:inline-block;margin-left:6px;background:#2E9E4F;color:#fff;font-weight:700;font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;">APPROVE</span>'
+        + ' <span onclick="decideTimeOffRequest('+r.id+', \'denied\', this)" style="display:inline-block;margin-left:4px;background:#c8102e;color:#fff;font-weight:700;font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;">DENY</span>'
+      : r.status === 'denied'
+        ? '<span style="font-weight:700;color:#c8102e;">DENIED</span>'
+        : '<span style="font-weight:700;color:#2E9E4F;">APPROVED</span>';
     return '<div class="TO-entry"><div style="display:flex;align-items:center;">'+dot+'<div><div class="TO-entry-name">'+r.name+'</div>'
       + '<div class="TO-entry-meta">'+r.request_date+' — '+(TIME_OFF_SHIFT_LABEL[r.shift_type]||r.shift_type)+'</div>'
       + (r.covered_by ? '<div class="TO-entry-meta">Covered by '+r.covered_by+'</div>' : '')
@@ -5986,17 +6023,18 @@ function toggleTimeOffCovered(id, currentlyCovered, dotEl) {
   });
 }
 
-function approveTimeOffRequest(id, el) {
+function decideTimeOffRequest(id, status, el) {
+  var was = el.textContent;
   el.textContent = 'Saving…';
   fetch(SUPABASE_URL + '/rest/v1/time_off_requests?id=eq.' + id, {
     method: 'PATCH',
     headers: {'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Prefer':'return=minimal'},
-    body: JSON.stringify({status:'approved', approved_by:'Schedule app', approved_at:new Date().toISOString()})
+    body: JSON.stringify({status:status, approved_by:'Schedule app', approved_at:new Date().toISOString()})
   }).then(function(r){
     if(!r.ok) throw new Error();
     loadTimeOffList();
     loadTimeOffForErrorCheck().then(function(){ if(typeof checkScheduleErrors === 'function') checkScheduleErrors(); });
-  }).catch(function(){ el.textContent = 'APPROVE'; alert('Could not approve -- try again.'); });
+  }).catch(function(){ el.textContent = was; alert('Could not save -- try again.'); });
 }
 
 function deleteTimeOffRequest(id, el) {
