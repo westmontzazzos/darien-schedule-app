@@ -5939,7 +5939,7 @@ function toggleTimeOffSection(which) {
 
 function loadTimeOffList() {
   document.getElementById('timeoff-review-body').innerHTML = '<div style="font-size:13px;color:var(--gray-600);padding:10px 0;">Loading…</div>';
-  fetch(SUPABASE_URL + '/rest/v1/time_off_requests?location=eq.darien&select=id,name,request_date,shift_type,covered&order=request_date', {
+  fetch(SUPABASE_URL + '/rest/v1/time_off_requests?location=eq.darien&select=id,name,request_date,shift_type,covered,covered_by,status,requested_by&order=request_date', {
     headers: {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}
   }).then(function(r){ return r.ok ? r.json() : []; }).then(function(rows){
     _timeOffList = Array.isArray(rows) ? rows : [];
@@ -5956,8 +5956,14 @@ function renderTimeOffReview() {
   el.innerHTML = _timeOffList.map(function(r){
     var covered = !!r.covered;
     var dot = '<span class="TO-cover-dot" title="'+(covered?'Shift covered':'Not covered yet -- click to mark covered')+'" onclick="toggleTimeOffCovered('+r.id+', '+covered+', this)" style="display:inline-block;width:14px;height:14px;border-radius:'+(covered?'3px':'50%')+';background:'+(covered?'#2E9E4F':'#E8B84B')+';cursor:pointer;margin-right:8px;flex-shrink:0;"></span>';
+    var pending = r.status === 'pending';
+    var st = pending
+      ? '<span style="font-weight:700;color:#c77700;">PENDING</span> <span onclick="approveTimeOffRequest('+r.id+', this)" style="display:inline-block;margin-left:6px;background:#2E9E4F;color:#fff;font-weight:700;font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;">APPROVE</span>'
+      : '<span style="font-weight:700;color:#2E9E4F;">APPROVED</span>';
     return '<div class="TO-entry"><div style="display:flex;align-items:center;">'+dot+'<div><div class="TO-entry-name">'+r.name+'</div>'
-      + '<div class="TO-entry-meta">'+r.request_date+' — '+(TIME_OFF_SHIFT_LABEL[r.shift_type]||r.shift_type)+'</div></div></div>'
+      + '<div class="TO-entry-meta">'+r.request_date+' — '+(TIME_OFF_SHIFT_LABEL[r.shift_type]||r.shift_type)+'</div>'
+      + (r.covered_by ? '<div class="TO-entry-meta">Covered by '+r.covered_by+'</div>' : '')
+      + '<div class="TO-entry-meta">'+st+'</div></div></div>'
       + '<div class="TO-delete-link" onclick="deleteTimeOffRequest('+r.id+', this)">Delete</div></div>';
   }).join('');
 }
@@ -5978,6 +5984,19 @@ function toggleTimeOffCovered(id, currentlyCovered, dotEl) {
     dotEl.style.borderRadius = currentlyCovered ? '3px' : '50%';
     alert('Could not update coverage status -- try again.');
   });
+}
+
+function approveTimeOffRequest(id, el) {
+  el.textContent = 'Saving…';
+  fetch(SUPABASE_URL + '/rest/v1/time_off_requests?id=eq.' + id, {
+    method: 'PATCH',
+    headers: {'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Prefer':'return=minimal'},
+    body: JSON.stringify({status:'approved', approved_by:'Schedule app', approved_at:new Date().toISOString()})
+  }).then(function(r){
+    if(!r.ok) throw new Error();
+    loadTimeOffList();
+    loadTimeOffForErrorCheck().then(function(){ if(typeof checkScheduleErrors === 'function') checkScheduleErrors(); });
+  }).catch(function(){ el.textContent = 'APPROVE'; alert('Could not approve -- try again.'); });
 }
 
 function deleteTimeOffRequest(id, el) {
@@ -7461,6 +7480,16 @@ function renderAcceptedErrors() {
     html += '</div>';
   });
   el.innerHTML = html;
+}
+
+// Approved time off, for the "scheduled on a day off" alert
+async function loadTimeOffForErrorCheck() {
+  try {
+    var r = await fetch(SUPABASE_URL + '/rest/v1/time_off_requests?location=eq.darien&status=eq.approved&select=id,name,request_date,shift_type', {
+      headers: {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}
+    });
+    window._timeOffForErrorCheck = r.ok ? await r.json() : (window._timeOffForErrorCheck || []);
+  } catch(e) { window._timeOffForErrorCheck = window._timeOffForErrorCheck || []; }
 }
 
 async function loadScheduleBypasses(weekLabel) {
@@ -12456,7 +12485,7 @@ function applyWeek(idx) {
   if(currentTab === 'private' && document.getElementById('private-content').style.display !== 'none') renderPrivate();
   var _wkLblForBypass = (function(){ var el = (document.getElementById('sched-week-label')||{}).textContent||''; if(!el && window.allWeeks && window.allWeeks[window.currentWeekIdx]) { var ws = window.allWeeks[window.currentWeekIdx].week_start; var d = new Date(ws+'T12:00:00'); var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; el = 'Week of '+months[d.getMonth()]+' '+d.getDate()+'-'+(d.getDate()+6)+', '+d.getFullYear(); } return el.replace(/–/g,'-').replace(/—/g,'-'); })();
   window._bypassedErrors = {};
-  loadScheduleBypasses(_wkLblForBypass).then(function(){
+  Promise.all([loadScheduleBypasses(_wkLblForBypass), loadTimeOffForErrorCheck()]).then(function(){
     autoBypassLoggedDays();
     setTimeout(checkScheduleErrors, 300);
     setTimeout(logUnclearedErrors, 1500);
@@ -13011,6 +13040,31 @@ function checkScheduleErrors() {
       }
     });
   });
+
+  // Scheduled on a day they have APPROVED time off
+  if(window._timeOffForErrorCheck && window.allWeeks && allWeeks[currentWeekIdx] && allWeeks[currentWeekIdx].week_start) {
+    var _toStart = new Date(allWeeks[currentWeekIdx].week_start + 'T12:00:00'), _toDates = [];
+    for(var _ti=0; _ti<7; _ti++){ var _td = new Date(_toStart); _td.setDate(_toStart.getDate() + _ti); _toDates.push(_td.getFullYear()+'-'+String(_td.getMonth()+1).padStart(2,'0')+'-'+String(_td.getDate()).padStart(2,'0')); }
+    var _toSecs = [
+      {obj:MANAGERS,lbl:'Managers',g:'BOH'},{obj:PIZZA,lbl:'Pizza',g:'BOH'},{obj:KITCHEN,lbl:'Kitchen',g:'BOH'},{obj:PREP,lbl:'Prep',g:'BOH'},
+      {obj:BUS,lbl:'Bus',g:'BOH'},{obj:DISH,lbl:'Dish',g:'BOH'},{obj:SERVERS,lbl:'Servers',g:'FOH'},{obj:BARTENDERS,lbl:'Bartenders',g:'FOH'},
+      {obj:CASHIERS,lbl:'Cashiers',g:'FOH'},{obj:HOSTS,lbl:'Hosts',g:'FOH'},{obj:DRIVERS,lbl:'Drivers',g:'Drivers'}
+    ];
+    var _toLbl = {full:'Full Day', morning:'Half Day — Morning', night:'Half Day — Night'};
+    window._timeOffForErrorCheck.forEach(function(req){
+      var di = _toDates.indexOf(req.request_date);
+      if(di === -1) return;
+      _toSecs.forEach(function(sec){
+        var row = sec.obj[req.name];
+        if(!row) return;
+        var v = row[di];
+        var has = Array.isArray(v) ? !!(v[0] && /\d/.test(String(v[0]))) : /\d/.test(String(v || ''));
+        if(!has) return;
+        errors[sec.g].push({di:di, day:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][di], name:req.name, dept:sec.lbl,
+          msg:req.name+' is scheduled but has approved time off ('+(_toLbl[req.shift_type]||req.shift_type)+')'});
+      });
+    });
+  }
 
     // Filter out bypassed errors
   if(window._bypassedErrors) {
@@ -13754,6 +13808,7 @@ async function saveToSupabase(weekStart, bohData, fohData, cshData, drvData, eve
   loadAllWeeks();
   var _initWeekKey = (document.getElementById('week-label')||{}).textContent||'';
   loadScheduleBypasses(_initWeekKey);
+  loadTimeOffForErrorCheck();
 </script>
 <div style="position:fixed;bottom:18px;right:80px;z-index:2000;font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--red);font-weight:700;">3</div>
 <button id="refresh-fab" onclick="refreshData()" aria-label="Refresh" title="Refresh">
