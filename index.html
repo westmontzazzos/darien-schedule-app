@@ -4977,6 +4977,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <button class="btn btn-secondary" style="width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;" onclick="printPayrollAdjustmentForm()">📋 Payroll Adjustment <span style="color:var(--gray-400);">🖨</span></button>
     <button class="btn btn-secondary" style="width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;" onclick="printFryerMaintenanceForm()">🍟 Fryer Maintenance <span style="color:var(--gray-400);">🖨</span></button>
     <button class="btn btn-secondary" style="width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;" onclick="openMCFModal()">📝 Manager Closing Form <span style="color:var(--gray-400);">🖨</span></button>
+    <button class="btn btn-secondary" style="width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;" onclick="printCommunicationSheet()">📞 Communication Sheet <span style="color:var(--gray-400);">🖨</span></button>
   </div>
 </div>
 
@@ -14640,6 +14641,33 @@ function printPayrollAdjustmentForm() {
     + '<div class="pc-lines">' + lines + '</div>'
     + '<div class="pfoot">Printed ' + new Date().toLocaleDateString() + '</div></div>';
   printFormHTML('Payroll Adjustment', body);
+}
+
+function printCommunicationSheet() {
+  function box(label) { return '<div class="pcheck" style="padding:2px 0;"><div class="pbox"></div><span>'+label+'</span></div>'; }
+  function fld(label, flex) { return '<div class="ffield" style="'+(flex?'flex:'+flex+';':'')+'"><b>'+label+'</b><div class="uline" style="height:26px;"></div></div>'; }
+  var css = '<style>.cs-row{display:flex;gap:26px;flex-wrap:wrap;margin:4px 0;}.cs-dep{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid #999;}.cs-dep span:first-child{width:38%;}.cs-dep span:last-child{width:62%;}.cs-note{border-bottom:1px solid #999;height:26px;}</style>';
+  var deps = [['Private Room Fee','$500 (does not come off final bill)'],['1-24 people','$150 deposit'],['25 or more people','Package required; manager will call back'],['$250 deposit','Comes off final bill']]
+    .map(function(r){ return '<div class="cs-dep"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>'; }).join('');
+  var notes = ''; for(var i=0;i<5;i++) notes += '<div class="cs-note"></div>';
+  var body = css + formPageHead('COMMUNICATION SHEET')
+    + '<div class="cs-row" style="align-items:center;"><b style="font-size:12px;">Call For:</b>' + box('Alex') + box('Dom') + box('Lisa') + box('Selena') + '</div>'
+    + '<div class="psection">Purpose of Call</div>'
+    + '<div class="cs-row">' + box('Catering (CC over $250)') + box('Banquet') + box('Reservation') + '</div>'
+    + '<div class="cs-row" style="align-items:flex-end;">' + box('Same-Day Order') + '<div class="pcheck" style="flex:1;padding:2px 0;"><div class="pbox"></div><span>Other:</span><div style="flex:1;border-bottom:1px solid #999;height:14px;"></div></div></div>'
+    + '<div class="psection">Customer &amp; Event / Order Details</div>'
+    + '<div class="frow">' + fld('Customer Name',2) + fld('Phone Number',1) + '</div>'
+    + '<div class="frow">' + fld('Email') + '</div>'
+    + '<div class="frow">' + fld('Event / Order Date') + fld('Start Time / End Time') + fld('Number of Guests') + '</div>'
+    + '<div class="frow">' + fld('Event / Order Description') + '</div><div class="cs-note"></div>'
+    + '<div class="psection">Staff Instructions</div>'
+    + '<div style="font-size:11.5px;line-height:1.45;">Do not quote prices or make promises to customers. Seating is not guaranteed until we receive a deposit and confirm availability for the requested date. All calls will be returned within 48 hours.</div>'
+    + '<div class="psection">Deposit Required</div>' + deps
+    + '<div class="psection">Call Received By</div>'
+    + '<div class="frow">' + fld('Employee Name',2) + fld('Date',1) + fld('Time',1) + '</div>'
+    + '<div class="psection">Notes / Message</div>' + notes
+    + '<div class="pfoot">Printed ' + new Date().toLocaleDateString() + '</div>';
+  printFormHTML('Communication Sheet', body);
 }
 
 function printFryerMaintenanceForm() {
