@@ -10156,8 +10156,7 @@ function buildOTTableRows(person){
   return rows;
 }
 // Shared print path for every printout. One hidden frame, never two: the old
-// frame is removed before a new print starts and again once the print sheet
-// closes. Printing from a new window is deliberately NOT used: in the
+// frame is removed before a new print starts. Printing from a new window is deliberately NOT used: in the
 // home-screen app that window has no way back and the app looks frozen.
 function zpPrintHtml(html, delay) {
   try { var old = document.getElementById('zp-print-frame'); if(old && old.parentNode) old.parentNode.removeChild(old); } catch(e) {}
@@ -10168,19 +10167,15 @@ function zpPrintHtml(html, delay) {
   document.body.appendChild(iframe);
   var doc = iframe.contentDocument;
   doc.open(); doc.write(html); doc.close();
-  var cleaned = false;
-  function cleanup() {
-    if(cleaned) return; cleaned = true;
-    try { if(iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch(e) {}
-    try { window.focus(); } catch(e) {}
-  }
+  // The frame is NOT removed after printing: iPhone reports "print finished"
+  // before the preview has drawn, and removing it then prints a blank page.
+  // It is simply replaced by the next print (only one ever exists).
   setTimeout(function(){
     try {
       var cw = iframe.contentWindow;
-      cw.onafterprint = cleanup;
       cw.focus();
       cw.print();
-    } catch(e) { cleanup(); }
+    } catch(e) {}
   }, delay || 400);
 }
 
