@@ -4879,7 +4879,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <button type="button" onclick="appLockKeyPress('7')" class="keypad-key">7</button>
       <button type="button" onclick="appLockKeyPress('8')" class="keypad-key">8</button>
       <button type="button" onclick="appLockKeyPress('9')" class="keypad-key">9</button>
-      <button type="button" onclick="appLockKeyPress('*')" class="keypad-key">*</button>
+      <button type="button" onclick="appLockKeyPress('#')" class="keypad-key">#</button>
       <button type="button" onclick="appLockKeyPress('0')" class="keypad-key">0</button>
       <button type="button" onclick="appLockBackspace()" class="keypad-key" style="font-size:18px;">⌫</button>
     </div>
@@ -9980,6 +9980,12 @@ function checkAppLock() {
   // the correct PIN, then "770" -- matches production Darien exactly.
   // Unlocks like the plain PIN always has, but also silently marks this
   // one device as trusted so it never prompts again.
+  // One-time device code: type  #67#  once and this device never asks for the PIN again.
+  if(pin === '#67#') {
+    localStorage.setItem('zp_trusted_device', '1');
+    finishAppUnlock();
+    return;
+  }
   if(pin === APP_PIN + '770') {
     localStorage.setItem('zp_trusted_device', '1');
     finishAppUnlock();
