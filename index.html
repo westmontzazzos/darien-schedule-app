@@ -4865,7 +4865,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="lock-title">Zazzo's Labor</div>
     <div class="lock-sub">Enter PIN to access the app.</div>
     <div style="font-size:12px;color:#aaa;font-weight:700;margin-bottom:10px;">App version 1.7</div>
-    <input type="text" class="pin-input" id="app-lock-input" placeholder="• • • •" maxlength="7"
+    <input type="text" class="pin-input" id="app-lock-input" placeholder="• • • •" maxlength="12"
            readonly autocomplete="off" autocorrect="off"
            autocapitalize="off" spellcheck="false"
            style="-webkit-text-security:disc;text-security:disc;caret-color:transparent;">
@@ -9967,7 +9967,9 @@ function finishAppUnlock() {
 // asterisk key can exist at all -- iOS's native numeric keypad has no *).
 function appLockKeyPress(ch) {
   var el = document.getElementById('app-lock-input');
-  if(el.value.length < 7) el.value += ch;
+  if(el.value.length < 12) el.value += ch;
+  // The one-time device code unlocks the instant it is typed (even right after the PIN).
+  if(el.value.slice(-4) === '#67#') checkAppLock();
 }
 function appLockBackspace() {
   var el = document.getElementById('app-lock-input');
@@ -9981,7 +9983,7 @@ function checkAppLock() {
   // Unlocks like the plain PIN always has, but also silently marks this
   // one device as trusted so it never prompts again.
   // One-time device code: type  #67#  once and this device never asks for the PIN again.
-  if(pin === '#67#') {
+  if(pin.slice(-4) === '#67#') {
     localStorage.setItem('zp_trusted_device', '1');
     finishAppUnlock();
     return;
