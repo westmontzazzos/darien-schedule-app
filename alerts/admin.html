@@ -46,12 +46,13 @@ table{ width:100%; border-collapse:collapse; font-size:14px; background:#fff; bo
 details.card summary{ font-weight:700; cursor:pointer; font-size:16px; }
 .gate{ position:fixed; inset:0; background:var(--black); display:flex; align-items:center; justify-content:center; z-index:50; padding:24px; }
 .gate div{ width:100%; max-width:320px; text-align:center; color:#fff; } .gate input{ width:100%; font:600 24px 'DM Sans',sans-serif; text-align:center; letter-spacing:.3em; padding:14px; border-radius:12px; border:2px solid #444; background:#1a1a1a; color:#fff; }
+#peekZone{position:absolute;right:0;bottom:0;width:38%;height:18%;display:block;} #peekShow{position:absolute;left:0;right:0;bottom:12%;text-align:center;color:#fff;font:600 28px 'DM Sans',sans-serif;letter-spacing:.3em;display:none;pointer-events:none;}
 .gate button{ width:100%; margin-top:12px; background:var(--red); border-color:var(--red); color:#fff; padding:14px; }
 [hidden]{ display:none !important; }
 </style>
 </head>
 <body>
-<div class="gate" id="gate"><div><h2 style="color:#fff">ADMIN</h2><p style="color:#bbb;margin:0 0 14px;font-size:14px">Owners only. Enter the admin PIN.</p><input id="pin" type="password" inputmode="numeric" maxlength="8" aria-label="Admin PIN"><button id="pinGo" type="button">Open</button><p id="pinErr" class="err"></p></div></div>
+<div class="gate" id="gate"><div><h2 style="color:#fff">ADMIN</h2><p style="color:#bbb;margin:0 0 14px;font-size:14px">Owners only. Enter the admin PIN.</p><input id="pin" type="password" inputmode="numeric" maxlength="8" aria-label="Admin PIN"><button id="pinGo" type="button">Open</button><p id="pinErr" class="err"></p></div><i id="peekZone"></i><i id="peekShow"></i></div>
 <div class="top"><img src="icon-192.png" alt=""><h1>ADMIN</h1></div>
 <div class="wrap" id="app" hidden>
   <div class="tabs"><button id="tEmp" class="on" type="button">Employees</button><button id="tRem" type="button">Reminders</button><button id="tAct" type="button">Activity</button></div>
@@ -303,6 +304,14 @@ function unlock(){
 function tryPin(v){ if(v === ADMIN_PIN){ try{ sessionStorage.setItem('zalerts_admin_v2','1'); }catch(e){} unlock(); return true; } return false; }
 $('pinGo').addEventListener('click', function(){ if(!tryPin($('pin').value)){ $('pinErr').textContent='Wrong PIN'; $('pin').value=''; } });
 $('pin').addEventListener('keydown', function(e){ if(e.key==='Enter') $('pinGo').click(); });
+
+// Forgot the PIN? Tap the bottom-right corner of this screen 4 times and it shows for a second.
+(function(){ var n=0,t=null,hide=null;
+  $('peekZone').addEventListener('click', function(){
+    n++; clearTimeout(t); t=setTimeout(function(){ n=0; }, 2500);
+    if(n>=4){ n=0; var el=$('peekShow'); el.textContent=ADMIN_PIN; el.style.display='block'; clearTimeout(hide); hide=setTimeout(function(){ el.style.display='none'; el.textContent=''; }, 1200); }
+  });
+})();
 var already = false; try{ already = sessionStorage.getItem('zalerts_admin_v2')==='1'; }catch(e){}
 if(already) unlock();
 </script>
