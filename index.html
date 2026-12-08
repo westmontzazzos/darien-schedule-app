@@ -13518,7 +13518,7 @@ function checkScheduleErrors() {
     if(di<=3)      { pizzaMin=2; kitchenMin=2; }
     else if(di===4){ pizzaMin=6; kitchenMin=2; }
     else if(di===5){ pizzaMin=5; kitchenMin=2; }
-    else           { pizzaMin=4; kitchenMin=2; } // Sunday
+    else           { pizzaMin=3; kitchenMin=2; } // Sunday (only 3 pizza cooks available on Sundays)
     if(pizzaPM < pizzaMin)
       errors.BOH.push({di:di, day:day, name:'—', dept:'Pizza', msg:'Only '+pizzaPM+' pizza cook(s) between 4-8PM — need at least '+pizzaMin});
     if(kitchenPM < kitchenMin)
@@ -13668,7 +13668,9 @@ function checkScheduleErrors() {
       if(!cashierShifts.some(function(x){ var stH=hitlistHour(x.p.st,di); return stH!==null && stH>=9 && stH<=12; }))
         errors.FOH.push({di:di, day:day, name:'—', dept:'Cashiers', msg:'No cashier starting between 9AM-12PM (Sunday only)'});
     }
-    cashierShifts.forEach(function(x){
+    // Rule: at least one cashier must start by 4PM. Once one does, a second cashier may come in after 4PM.
+    var hasCashierByFour = cashierShifts.some(function(x){ var h = hitlistHour(x.p.st, di); return h !== null && h <= 16; });
+    if(!hasCashierByFour) cashierShifts.forEach(function(x){
       var stH = hitlistHour(x.p.st, di);
       if(stH !== null && stH > 16)
         errors.FOH.push({di:di, day:day, name:x.n, dept:'Cashiers', msg:x.n+' starts after 4PM — no cashier may start later than 4PM'});
