@@ -4989,7 +4989,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <button class="sub-btn" onclick="copyWeekToNext()">📋 Copy to Next Week</button>
     <button class="sub-btn" onclick="openSendMessageModal()">✉️ Send Message</button>
     <button class="sub-btn" onclick="gatedShowOverrideLog(this)" style="margin-left:auto;">📋 Schedule Log</button>
-    <button class="sub-btn" onclick="gatedShowDomsNotes()" style="margin-left:6px;">📝 Mike's Notes</button>
+    <button class="sub-btn" onclick="gatedShowDomsNotes()" style="margin-left:6px;">📝 Manager Notes</button>
   </div>
   <div class="sched-wrap" id="schedule-content"></div>
 
@@ -9544,6 +9544,14 @@ async function renderScheduleCalendar() {
     html += '</div>';
   });
 
+  // Action buttons under the calendar (same four as Westmont)
+  html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-200);">'
+    + '<div class="Cal-action-btn" onclick="showEventsSummary()"><div class="Cal-action-icon">🎉</div><div class="Cal-action-label">Events</div></div>'
+    + '<div class="Cal-action-btn" onclick="copyWeekToNext()"><div class="Cal-action-icon">📋</div><div class="Cal-action-label">Copy Week</div></div>'
+    + '<div class="Cal-action-btn" onclick="gatedShowOverrideLog(this)"><div class="Cal-action-icon">📝</div><div class="Cal-action-label">Sched Log</div></div>'
+    + '<div class="Cal-action-btn" onclick="gatedShowDomsNotes()"><div class="Cal-action-icon">🗒️</div><div class="Cal-action-label">Notes</div></div>'
+    + '</div>';
+
   el.innerHTML = html;
 }
 
@@ -9551,6 +9559,81 @@ async function renderScheduleCalendar() {
 // normal week view. If that week isn't already in allWeeks (not uploaded
 // yet), it's fetched fresh; if it doesn't exist in the database at all,
 // this opens a blank week ready to build from scratch.
+
+// ---------- Events (week) popup, opened from the calendar's Events button ----------
+// Darien stores one text per day in the week's event_data column (same as the Edit Day box).
+var _evSummaryWeek = null;   // Monday (YYYY-MM-DD) of the week shown in the popup
+function _evMondayOf(d){ var x=new Date(d); x.setHours(0,0,0,0); var dow=x.getDay(); x.setDate(x.getDate()-(dow===0?6:dow-1)); return x; }
+function _evYMD(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+async function _evLoadWeekRecord(ws){
+  var rec = allWeeks.find(function(w){ return w.week_start === ws; });
+  if(rec) return rec;
+  try {
+    var r = await fetch(SUPABASE_URL + '/rest/v1/darien_schedules?week_start=eq.' + ws + '&select=*', {headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}});
+    if(r.ok){ var rows = await r.json(); if(rows && rows.length){ allWeeks.push(rows[0]); allWeeks.sort(function(a,b){ return a.week_start < b.week_start ? -1 : 1; }); return rows[0]; } }
+  } catch(e) {}
+  return null;
+}
+async function showEventsSummary(){
+  var modal = document.getElementById('events-summary-modal');
+  if(!modal) return;
+  var base = (allWeeks && allWeeks[currentWeekIdx] && allWeeks[currentWeekIdx].week_start) ? new Date(allWeeks[currentWeekIdx].week_start+'T00:00:00') : _evMondayOf(new Date());
+  _evSummaryWeek = _evYMD(_evMondayOf(base));
+  modal.style.display = 'flex';
+  await renderEventsSummaryTable();
+}
+async function changeEventsSummaryWeek(delta){
+  var d = new Date(_evSummaryWeek+'T00:00:00'); d.setDate(d.getDate()+delta*7);
+  _evSummaryWeek = _evYMD(d);
+  await renderEventsSummaryTable();
+}
+async function renderEventsSummaryTable(){
+  var body = document.getElementById('events-summary-body'), lbl = document.getElementById('events-summary-week-label');
+  if(!body) return;
+  var start = new Date(_evSummaryWeek+'T00:00:00'), end = new Date(start); end.setDate(start.getDate()+6);
+  var fmt = function(d){ return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+String(d.getFullYear()).slice(-2); };
+  if(lbl) lbl.textContent = fmt(start)+' – '+fmt(end);
+  body.innerHTML = '<div style="text-align:center;padding:20px;color:#aaa;font-size:13px;">Loading...</div>';
+  var rec = await _evLoadWeekRecord(_evSummaryWeek);
+  var saveBtn = document.getElementById('events-summary-save');
+  if(!rec){
+    body.innerHTML = '<div style="text-align:center;padding:24px 8px;color:#888;font-size:13px;line-height:1.5;">No schedule exists for this week yet.<br>Add the schedule first, then come back to enter events.</div>';
+    if(saveBtn) saveBtn.style.display = 'none';
+    return;
+  }
+  if(saveBtn) saveBtn.style.display = '';
+  var arr = [];
+  try { arr = rec.event_data ? JSON.parse(rec.event_data) : []; } catch(e) { arr = []; }
+  var names = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  var h = '';
+  for(var i=0;i<7;i++){
+    var d = new Date(start); d.setDate(start.getDate()+i);
+    var v = arr && arr[i] ? (Array.isArray(arr[i]) ? arr[i].map(function(e){ return e && e.name; }).filter(Boolean).join(', ') : String(arr[i])) : '';
+    h += '<div style="margin-bottom:10px;"><div style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;letter-spacing:0.05em;color:var(--red);margin-bottom:3px;">'+names[i]+' '+(d.getMonth()+1)+'/'+d.getDate()+'</div>'
+       + '<input class="events-summary-input" data-di="'+i+'" type="text" value="'+v.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" placeholder="No event" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #ddd;border-radius:8px;font-size:15px;"></div>';
+  }
+  body.innerHTML = h;
+}
+async function saveEventsSummary(){
+  var rec = allWeeks.find(function(w){ return w.week_start === _evSummaryWeek; });
+  if(!rec || !rec.id){ alert('No schedule for this week yet — nothing was saved.'); return; }
+  var out = [null,null,null,null,null,null,null];
+  document.querySelectorAll('.events-summary-input').forEach(function(inp){ var t = inp.value.trim(); out[parseInt(inp.dataset.di)] = t || null; });
+  var body = { event_data: JSON.stringify(out), last_edited_by: getCurrentUser(), last_edited_at: new Date().toISOString() };
+  try {
+    var resp = await fetch(SUPABASE_URL + '/rest/v1/darien_schedules?id=eq.' + rec.id, {method:'PATCH', headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Prefer':'return=minimal'}, body: JSON.stringify(body)});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    Object.keys(body).forEach(function(k){ rec[k] = body[k]; });
+    var cur = allWeeks[currentWeekIdx];
+    if(cur && cur.week_start === _evSummaryWeek){ for(var i=0;i<7;i++) WEEK_EVENTS[i] = out[i]; }
+    document.getElementById('events-summary-modal').style.display = 'none';
+    if(typeof renderScheduleCalendar === 'function' && currentTab === 'schedule' && _schedShowingCalendar) renderScheduleCalendar();
+    alert('Events saved.');
+  } catch(e) {
+    alert('Events were NOT saved: ' + e.message);
+  }
+}
+
 async function openCalendarWeek(weekStartStr) {
   var idx = allWeeks.findIndex(function(w){ return w.week_start === weekStartStr; });
   if(idx < 0) {
@@ -13668,7 +13751,6 @@ function checkScheduleErrors() {
       if(!cashierShifts.some(function(x){ var stH=hitlistHour(x.p.st,di); return stH!==null && stH>=9 && stH<=12; }))
         errors.FOH.push({di:di, day:day, name:'—', dept:'Cashiers', msg:'No cashier starting between 9AM-12PM (Sunday only)'});
     }
-    // Rule: at least one cashier must start by 4PM. Once one does, a second cashier may come in after 4PM.
     var hasCashierByFour = cashierShifts.some(function(x){ var h = hitlistHour(x.p.st, di); return h !== null && h <= 16; });
     if(!hasCashierByFour) cashierShifts.forEach(function(x){
       var stH = hitlistHour(x.p.st, di);
@@ -14781,7 +14863,7 @@ function showOverrideLog(btn) {
            r.ack_type === 'published' ? '#1a7a3c' : '#c8102e';
   }
   // Threads are only formed for events that represent a specific, traceable issue:
-  // schedule errors (raised -> overridden/acknowledged -> resolved) and Mike's Notes
+  // schedule errors (raised -> overridden/acknowledged -> resolved) and Manager Notes
   // (published -> printed/acknowledged by each manager). Everything else (uploads,
   // generic run-sheet edits with no linked error, one-off bypass decisions) stays
   // as a standalone card since there's no "issue" to trace to completion.
@@ -14812,7 +14894,7 @@ function showOverrideLog(btn) {
       return {
         logged_at: r.acknowledged_at,
         who: r.acknowledged_by,
-        dept: "Mike's Notes",
+        dept: "Manager Notes",
         msg: r.action === 'published' ? 'Note published' : r.action === 'printed' ? 'Note printed' : (sectionLbl ? sectionLbl+' section acknowledged' : 'Note acknowledged'),
         ack_type: r.action || 'acknowledged',
         day_name: '', week_label: '', note: '',
@@ -14851,7 +14933,7 @@ function showOverrideLog(btn) {
     var standalone = [];
     allRows.forEach(function(r){
       var key = null;
-      if(r.dept === "Mike's Notes") {
+      if(r.dept === "Manager Notes") {
         key = 'doms:' + (r.note_id != null ? r.note_id : 'unknown-' + r.logged_at);
       } else if(r.dept === 'Message') {
         key = 'msg:' + r.msg_thread_id;
@@ -15022,7 +15104,7 @@ function handleLockIconTap() {
 <div id="doms-notes-panel" style="display:none;position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:10001;background:#fff;border-radius:14px;box-shadow:0 8px 40px rgba(0,0,0,0.22);width:92%;max-width:460px;overflow:hidden;">
 
   <div id="doms-notes-header" style="background:var(--red);padding:14px 16px;cursor:grab;display:flex;align-items:center;justify-content:space-between;user-select:none;">
-    <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:0.08em;color:#fff;">Mike's Notes</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:0.08em;color:#fff;">Manager Notes</div>
     <button onclick="document.getElementById('doms-notes-panel').style.display='none';" style="background:rgba(255,255,255,0.2);border:none;color:#fff;font-size:18px;width:30px;height:30px;border-radius:50%;cursor:pointer;line-height:1;">✕</button>
   </div>
   <div style="padding:16px;max-height:80vh;overflow-y:auto;">
@@ -15159,7 +15241,7 @@ function handleLockIconTap() {
   <div style="background:#fff;border-radius:14px;width:92%;max-width:440px;overflow:hidden;">
     <div style="background:var(--red);padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;">
       <div>
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:0.08em;color:#fff;">Mike's Notes</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:0.08em;color:#fff;">Manager Notes</div>
         <div id="doms-ack-date" style="font-size:11px;color:rgba(255,255,255,0.8);margin-top:2px;"></div>
       </div>
       <button onclick="document.getElementById('doms-ack-modal').style.display='none';" style="background:rgba(255,255,255,0.2);border:none;color:#fff;font-size:18px;width:30px;height:30px;border-radius:50%;cursor:pointer;line-height:1;flex-shrink:0;">✕</button>
@@ -16152,6 +16234,21 @@ var _addPersonMode = 'roster';
 
 </script>
 
+<div id="events-summary-modal" style="display:none;position:fixed;inset:0;z-index:10003;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:12px;">
+  <div style="background:#fff;border-radius:16px;width:100%;max-width:480px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;">
+    <div style="background:var(--red);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:0.06em;">🎉 Events</div>
+      <button onclick="document.getElementById('events-summary-modal').style.display='none'" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">✕</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #eee;">
+      <button onclick="changeEventsSummaryWeek(-1)" style="background:#f3f3f3;border:none;border-radius:8px;font-size:20px;width:44px;height:40px;">‹</button>
+      <div id="events-summary-week-label" style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:0.06em;"></div>
+      <button onclick="changeEventsSummaryWeek(1)" style="background:#f3f3f3;border:none;border-radius:8px;font-size:20px;width:44px;height:40px;">›</button>
+    </div>
+    <div id="events-summary-body" style="padding:14px 16px;overflow-y:auto;flex:1;"></div>
+    <div style="padding:12px 16px;border-top:1px solid #eee;"><button id="events-summary-save" onclick="saveEventsSummary()" style="width:100%;background:var(--red);color:#fff;border:none;border-radius:10px;padding:14px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:0.06em;">Save Events</button></div>
+  </div>
+</div>
 <div id="zp-version-badge" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 1px);left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;background:#1f7a3d;color:#fff;font:700 10px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:0.12em;padding:3px 9px;border-radius:0 0 8px 8px;opacity:0.92;">NEW VERSION</div>
 <style>@media print{#zp-version-badge{display:none!important}}</style>
 </body>
