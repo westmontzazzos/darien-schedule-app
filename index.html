@@ -5677,7 +5677,11 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // Numeric PIN prompt — drop-in replacement for prompt() that shows a number pad.
 var _pinResolve = null;
+// Signed in as Ely on this device = no PIN prompts (switching users still needs the PIN).
+var _PIN_SKIP = '__signed_in_as_ely__';
+function isOwnerEly(){ return localStorage.getItem('zp_user_name') === 'Ely'; }
 function askPin(message) {
+  if(isOwnerEly() && message !== 'Enter PIN to switch user') return Promise.resolve(_PIN_SKIP);
   return new Promise(function(resolve) {
     _pinResolve = resolve;
     document.getElementById('pin-modal-title').textContent = message || 'Enter PIN';
@@ -6590,6 +6594,7 @@ function showTab(tab, btn) {
     document.getElementById('private-content').style.display='none';
     document.getElementById('pin-input').value='';
     document.getElementById('pin-error').style.display='none';
+    if(isOwnerEly()) { document.getElementById('pin-input').value = PRIVATE_PIN; checkPin(); }
   }
 }
 
@@ -7492,7 +7497,7 @@ function acceptError(di, dept, msg) {
   });
 
   // PIN label + input — hidden if already unlocked this session
-  if(!window._overrideUnlocked) {
+  if(!window._overrideUnlocked && !isOwnerEly()) {
     var pinLbl = document.createElement('div');
     pinLbl.style.cssText = 'font-size:11px;font-weight:700;letter-spacing:0.06em;color:#888;margin-bottom:6px;margin-top:6px;';
     pinLbl.textContent = 'ENTER PIN TO CONFIRM';
@@ -8901,7 +8906,7 @@ async function toggleSchedEditMode() {
     // Ask PIN
     if(!window._editorUnlocked) {
       var pin = await askPin('Enter PIN to edit schedule');
-      if(pin !== '1043') { if(pin !== null) alert('Incorrect PIN.'); return; }
+      if(pin !== '1043' && pin !== _PIN_SKIP) { if(pin !== null) alert('Incorrect PIN.'); return; }
       window._editorUnlocked = true;
     }
     window._schedEditMode = true;
@@ -12263,6 +12268,7 @@ function showAdjustedPOS() {
 }
 
 function showPINModal(onSuccess) {
+  if(isOwnerEly()) { onSuccess(); return; }
   var overlay = document.createElement('div');
   overlay.id = 'pin-adj-modal';
   overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.55);display:flex;align-items:flex-end;justify-content:center;';
@@ -12589,7 +12595,7 @@ async function openEditor(di, focusName) {
   // Only ask PIN once per session
   if(!window._editorUnlocked) {
     var pin = await askPin('Enter PIN to edit schedule');
-    if(pin !== '1043') {
+    if(pin !== '1043' && pin !== _PIN_SKIP) {
       if(pin !== null) alert('Incorrect PIN.');
       return;
     }
@@ -14211,7 +14217,7 @@ async function clearWeekRecord() {
   if(!weekStart) { alert('Please select a week start date first.'); return; }
 
   var pin = await askPin('Enter PIN to clear schedule');
-  if(pin !== '1043') { if(pin !== null) alert('Incorrect PIN.'); return; }
+  if(pin !== '1043' && pin !== _PIN_SKIP) { if(pin !== null) alert('Incorrect PIN.'); return; }
 
   var d = new Date(weekStart + 'T00:00:00');
   var end = new Date(d); end.setDate(d.getDate() + 6);
@@ -14804,7 +14810,7 @@ var _eventsEditingDayInfo = null; // {weekStart, dayIndex, dateStr}
 async function gatedShowOverrideLog(btn) {
   var pin = await askPin('Enter PIN to open Schedule Log');
   if(pin === null) return;
-  if(String(pin).trim() !== '9608') { alert('Incorrect PIN.'); return; }
+  if(String(pin).trim() !== '9608' && pin !== _PIN_SKIP) { alert('Incorrect PIN.'); return; }
   showOverrideLog(btn);
 }
 
@@ -15791,7 +15797,7 @@ function laborChangeMessage(before, after) {
 async function sheetEnterEdit() {
   if(!window._editorUnlocked) {
     var pin = await askPin('Enter PIN to edit schedule');
-    if(pin !== '1043') { if(pin !== null) alert('Incorrect PIN.'); return; }
+    if(pin !== '1043' && pin !== _PIN_SKIP) { if(pin !== null) alert('Incorrect PIN.'); return; }
     window._editorUnlocked = true;
   }
   var key = sheetActiveKey();
@@ -15884,7 +15890,7 @@ function sheetSyncButtons() {
 async function gatedShowDomsNotes() {
   var pin = await askPin('Enter PIN to open Mike\'s Notes');
   if(pin === null) return;
-  if(String(pin).trim() !== '9608') { alert('Incorrect PIN.'); return; }
+  if(String(pin).trim() !== '9608' && pin !== _PIN_SKIP) { alert('Incorrect PIN.'); return; }
   showDomsNotes();
 }
 
@@ -16153,7 +16159,7 @@ function openEditorFromError(di, focusName) {
 async function resetAnthropicKey() {
   var pin = await askPin('Enter PIN to reset AI key');
   if(pin === null) return;
-  if(String(pin).trim() !== '9608') { alert('Incorrect PIN.'); return; }
+  if(String(pin).trim() !== '9608' && pin !== _PIN_SKIP) { alert('Incorrect PIN.'); return; }
   if(!confirm('Clear the stored AI key on this device and enter a new one?')) return;
   localStorage.removeItem('zp_anthropic_key');
   location.reload();
