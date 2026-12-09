@@ -5677,9 +5677,9 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // Numeric PIN prompt — drop-in replacement for prompt() that shows a number pad.
 var _pinResolve = null;
-// Signed in as Ely on this device = no PIN prompts (switching users still needs the PIN).
+// Signed in as Ely or Dom on this device = no PIN prompts (switching users still needs the PIN).
 var _PIN_SKIP = '__signed_in_as_ely__';
-function isOwnerEly(){ return localStorage.getItem('zp_user_name') === 'Ely'; }
+function isOwnerEly(){ var u = localStorage.getItem('zp_user_name'); return u === 'Ely' || u === 'Dom'; }
 function askPin(message) {
   if(isOwnerEly() && message !== 'Enter PIN to switch user') return Promise.resolve(_PIN_SKIP);
   return new Promise(function(resolve) {
@@ -9918,7 +9918,7 @@ function renderSchedule() {
 
   if(currentSchedView==='drivers') {
     schedSort(Object.entries(DRIVERS),'drv')
-      .filter(([n,d])=>d.some(v=>v))
+      .filter(([n,d])=>window._schedEditMode || d.some(v=>v))
       .forEach(([name,days])=>{
         html+=`<tr><td>${name}${delRowBtn('DRIVERS',name)}</td>`;
         days.forEach((raw,di)=>{

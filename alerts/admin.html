@@ -313,7 +313,7 @@ $('pin').addEventListener('keydown', function(e){ if(e.key==='Enter') $('pinGo')
   });
 })();
 var already = false; try{ already = sessionStorage.getItem('zalerts_admin_v2')==='1'; }catch(e){}
-try{ if(localStorage.getItem('zp_user_name')==='Ely') already = true; }catch(e){}
+try{ var _u = localStorage.getItem('zp_user_name'); if(_u==='Ely' || _u==='Dom') already = true; }catch(e){}
 if(already) unlock();
 </script>
 </body>
