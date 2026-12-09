@@ -5692,7 +5692,7 @@ var _pinResolve = null;
 var _PIN_SKIP = '__signed_in_as_ely__';
 function isOwnerEly(){ var u = localStorage.getItem('zp_user_name'); return u === 'Ely' || u === 'Dom'; }
 function askPin(message) {
-  if(isOwnerEly() && message !== 'Enter PIN to switch user') return Promise.resolve(_PIN_SKIP);
+  if(isOwnerEly()) return Promise.resolve(_PIN_SKIP);
   return new Promise(function(resolve) {
     _pinResolve = resolve;
     document.getElementById('pin-modal-title').textContent = message || 'Enter PIN';
@@ -10141,7 +10141,7 @@ function getCurrentUser() {
 async function switchUser() {
   var pin = await askPin('Enter PIN to switch user');
   if(pin === null) return;
-  if(String(pin).trim() !== PRIVATE_PIN) { alert('Incorrect PIN.'); return; }
+  if(String(pin).trim() !== PRIVATE_PIN && pin !== _PIN_SKIP) { alert('Incorrect PIN.'); return; }
   localStorage.removeItem('zp_user_name');
   location.reload();
 }
