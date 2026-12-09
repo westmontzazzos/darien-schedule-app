@@ -5034,6 +5034,12 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <div id="addp-new-note" style="font-size:12px;color:#777;margin-bottom:12px;"></div>
       </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <div style="flex:1;"><label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:#777;margin-bottom:4px;">Day (optional)</label>
+        <select id="addp-day" style="width:100%;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px;background:#fff;"><option value="">No shift yet</option></select></div>
+        <div style="flex:1;"><label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:#777;margin-bottom:4px;">Shift</label>
+        <input id="addp-shift" type="text" placeholder="e.g. 12PM-5PM" autocomplete="off" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px;"></div>
+      </div>
       <div style="display:flex;gap:10px;margin-top:6px;">
         <button class="btn btn-secondary" style="flex:1;" onclick="closeAddPersonModal()">Cancel</button>
         <button id="addp-confirm" class="btn btn-primary" style="flex:1;background:var(--red);" onclick="confirmAddPerson()">Add</button>
@@ -15957,7 +15963,7 @@ function pastDriverNames() {
 
 function addPersonCandidates(s) {
   var obj = SECTION_ARRAYS[s.arr] || {};
-  var have = {}; Object.keys(obj).forEach(function(n){ have[n.toLowerCase()] = 1; });
+  var have = {}; Object.keys(obj).forEach(function(n){ if((obj[n] || []).some(function(d){ return d && (Array.isArray(d) ? (d[0] || d[1]) : String(d).trim() !== ''); })) have[n.toLowerCase()] = 1; });
   if(s.role === 'Manager' && obj['Lisa']) have['lisa b'] = 1;     // the schedule keeps Lisa under "Lisa"
   var removed = {};
   (typeof CUSTOM_ROSTER_REMOVED !== 'undefined' ? CUSTOM_ROSTER_REMOVED : []).forEach(function(r){ removed[r.name] = r; });
@@ -16004,8 +16010,14 @@ function openAddPersonModal() {
   var want = currentSchedView === 'foh' ? 'Servers' : currentSchedView === 'drivers' ? 'Drivers' : currentSchedView === 'cashiers' ? 'Cashiers' : 'Pizza';
   sel.value = String(ADD_PERSON_SECTIONS.findIndex(function(x){ return x.label === want; }));
   document.getElementById('addp-name').value = ''; document.getElementById('addp-rate').value = '';
+  var _dn = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], _mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var _ws = (allWeeks && allWeeks[currentWeekIdx] && allWeeks[currentWeekIdx].week_start) ? new Date(allWeeks[currentWeekIdx].week_start + 'T00:00:00') : null;
+  document.getElementById('addp-day').innerHTML = '<option value="">No shift yet</option>' + _dn.map(function(d, i){ var dd = _ws ? new Date(_ws.getTime() + i * 86400000) : null; return '<option value="' + i + '">' + d + (dd ? ' ' + _mo[dd.getMonth()] + ' ' + dd.getDate() : '') + '</option>'; }).join('');
+  document.getElementById('addp-shift').value = '';
   setAddPersonMode('roster');
-  document.getElementById('add-person-modal').style.display = 'flex';
+  var _apm = document.getElementById('add-person-modal');
+  if(_apm.parentNode !== document.body) document.body.appendChild(_apm);   // it must sit above the full-screen edit sheet, not inside the app layer behind it
+  _apm.style.display = 'flex';
 }
 
 function closeAddPersonModal() { document.getElementById('add-person-modal').style.display = 'none'; }
@@ -16093,8 +16105,18 @@ async function confirmAddPerson() {
     }
     if(btn) { btn.disabled = false; btn.textContent = 'Add'; }
   }
+  var _addedName = (_addPersonMode === 'roster') ? document.getElementById('addp-person').value : document.getElementById('addp-name').value.trim();
+  var _day = document.getElementById('addp-day').value, _shift = document.getElementById('addp-shift').value.trim();
   closeAddPersonModal();
   refreshEditView();
+  setTimeout(function(){
+    var ins = [].slice.call(document.querySelectorAll('input.sched-inline-input')).filter(function(i){ return i.getAttribute('data-section') === s.arr && i.getAttribute('data-name') === _addedName; });
+    if(!ins.length) return;
+    var target = (_day !== '' && _shift) ? ins[+_day] : ins[0];
+    if(target && _day !== '' && _shift) { target.value = _shift; target.dispatchEvent(new Event('input', {bubbles:true})); }
+    if(target && target.scrollIntoView) target.scrollIntoView({block:'center', inline:'center'});
+    if(target) { target.style.outline = '3px solid var(--red)'; }
+  }, 150);
 }
 
 async function deleteSchedRow(btn) {
@@ -16255,7 +16277,7 @@ var _addPersonMode = 'roster';
     <div style="padding:12px 16px;border-top:1px solid #eee;"><button id="events-summary-save" onclick="saveEventsSummary()" style="width:100%;background:var(--red);color:#fff;border:none;border-radius:10px;padding:14px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:0.06em;">Save Events</button></div>
   </div>
 </div>
-<div id="zp-version-badge" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 1px);left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;background:#1f7a3d;color:#fff;font:700 10px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:0.12em;padding:3px 9px;border-radius:0 0 8px 8px;opacity:0.92;">NEW VERSION</div>
+<div id="zp-version-badge" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;background:#1f7a3d;color:#fff;font:700 10px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:0.12em;padding:3px 9px;border-radius:0 0 8px 8px;opacity:0.92;">NEW VERSION</div>
 <style>@media print{#zp-version-badge{display:none!important}}</style>
 </body>
 </html>
