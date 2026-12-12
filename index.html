@@ -5087,6 +5087,7 @@ document.addEventListener("DOMContentLoaded",function(){
         <button class="btn btn-secondary" style="flex:1;background:#0D0D0D;color:#fff;border:none;" onclick="chooseDrawerType('closer')">Close</button>
       </div>
       <button class="btn btn-secondary" style="width:100%;margin-top:10px;font-size:13px;" onclick="chooseDrawerType('spot_check')">Spot Check <span style="color:#999;font-weight:400;">— just count &amp; record</span></button>
+      <button class="btn btn-secondary" style="width:100%;margin-top:10px;font-size:13px;" onclick="startEditTodayCounts()">✏️ Edit a count from today <span style="color:#999;font-weight:400;">— PIN</span></button>
     </div>
   </div>
 
@@ -5167,7 +5168,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
   <!-- HISTORY: one register's Open/Shift Change(s)/Close sequence for that day -->
   <div id="drawer-history-register-screen" style="display:none;">
-    <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="showDrawerScreen('history-day')">‹ Back</button>
+    <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="showDrawerScreen(_histFromToday ? 'home' : 'history-day')">‹ Back</button>
     <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:0.06em;margin-bottom:12px;" id="drawer-history-register-title">—</div>
     <div id="drawer-history-register-content"></div>
   </div>
@@ -8478,6 +8479,7 @@ async function renderDrawerHistoryCalendar() {
 }
 
 async function viewDrawerHistoryDay(dateStr) {
+  _histFromToday = false;
   showDrawerScreenRaw('history-day');
   document.getElementById('drawer-history-day-title').textContent = formatDrawerDateLabel(dateStr);
   var el = document.getElementById('drawer-history-day-content');
@@ -8548,10 +8550,26 @@ function viewDrawerHistoryEntry(idx) {
 // ---- Edit a saved drawer count (PIN protected; Ely only) ----
 var DRAWER_EDIT_PIN = '0720';
 var _drawerEditIdx = -1;
+var _drawerEditUnlockedUntil = 0, _histFromToday = false;
+async function drawerEditPin() {
+  if(Date.now() < _drawerEditUnlockedUntil) return true;
+  var pin = await askPin('Enter PIN to edit counts', true);
+  if(pin === null || pin === undefined || pin === '') return false;
+  if(String(pin).trim() !== DRAWER_EDIT_PIN) { alert('Incorrect PIN.'); return false; }
+  _drawerEditUnlockedUntil = Date.now() + 5 * 60 * 1000;
+  return true;
+}
+// From the "what is this count?" screen: edit one of today's counts on this drawer
+async function startEditTodayCounts() {
+  var reg = _drawerSelectedRegister;
+  if(!reg) return;
+  if(!(await drawerEditPin())) return;
+  _histFromToday = true;
+  _histDayRows[reg] = _drawerHomeData[reg] || [];
+  viewDrawerHistoryRegister(reg);
+}
 async function startDrawerEdit(idx) {
-  var pin = await askPin('Enter PIN to edit this count', true);
-  if(pin === null || pin === undefined || pin === '') return;
-  if(String(pin).trim() !== DRAWER_EDIT_PIN) { alert('Incorrect PIN.'); return; }
+  if(!(await drawerEditPin())) return;
   _drawerEditIdx = idx;
   var e = _histSelectedRegEntries[idx];
   var breakdown = {};
