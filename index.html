@@ -16308,7 +16308,7 @@ var _addPersonMode = 'roster';
 <script>
 function openPrepLists(){
   var f=document.getElementById('prep-frame');
-  f.src='prep.html?v='+Date.now();
+  f.src='https://zazzos-prep-lists.netlify.app/?app=darien&user='+encodeURIComponent(localStorage.getItem('zp_user_name')||'');
   document.getElementById('prep-overlay').style.display='block';
 }
 function closePrepLists(){
