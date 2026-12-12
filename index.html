@@ -5692,8 +5692,8 @@ var _pinResolve = null;
 // Signed in as Ely or Dom on this device = no PIN prompts (switching users still needs the PIN).
 var _PIN_SKIP = '__signed_in_as_ely__';
 function isOwnerEly(){ var u = localStorage.getItem('zp_user_name'); return u === 'Ely' || u === 'Dom'; }
-function askPin(message) {
-  if(isOwnerEly()) return Promise.resolve(_PIN_SKIP);
+function askPin(message, force) {
+  if(!force && isOwnerEly()) return Promise.resolve(_PIN_SKIP);
   return new Promise(function(resolve) {
     _pinResolve = resolve;
     document.getElementById('pin-modal-title').textContent = message || 'Enter PIN';
@@ -8541,7 +8541,81 @@ function viewDrawerHistoryEntry(idx) {
   var extra = '';
   if(breakdown.tipout) extra += '<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #ddd;margin-top:6px;font-size:13px;color:#888;"><span>Tip-out</span><span>– $'+Number(breakdown.tipout).toFixed(2)+'</span></div>';
   if(e.pos_expected != null) extra += '<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;color:#888;"><span>POS expected</span><span>$'+Number(e.pos_expected).toFixed(2)+'</span></div>';
-  el.innerHTML = '<div style="background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,0.08);padding:14px;">'+rowsHtml+extra+'</div>';
+  el.innerHTML = '<div style="background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,0.08);padding:14px;">'+rowsHtml+extra+'</div>'
+    + '<button class="btn btn-secondary" style="width:100%;margin-top:12px;" onclick="startDrawerEdit('+idx+')">✏️ Edit this count</button>';
+}
+
+// ---- Edit a saved drawer count (PIN protected; Ely only) ----
+var DRAWER_EDIT_PIN = '0720';
+var _drawerEditIdx = -1;
+async function startDrawerEdit(idx) {
+  var pin = await askPin('Enter PIN to edit this count', true);
+  if(pin === null || pin === undefined || pin === '') return;
+  if(String(pin).trim() !== DRAWER_EDIT_PIN) { alert('Incorrect PIN.'); return; }
+  _drawerEditIdx = idx;
+  var e = _histSelectedRegEntries[idx];
+  var breakdown = {};
+  try { breakdown = e.counts_json ? JSON.parse(e.counts_json) : {}; } catch(ex) {}
+  var secs = (e.register === 'Safe') ? ['rolls','bills'] : ['coins','rolls','bills'];
+  var inp = 'width:90px;font-size:16px;padding:8px;border:1px solid #ccc;border-radius:8px;text-align:right;';
+  var html = '<div style="background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,0.08);padding:14px;">';
+  secs.forEach(function(sec){
+    DRAWER_ITEMS[sec].forEach(function(it){
+      var q = (breakdown[sec] && breakdown[sec][it.id]) || 0;
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:14px;"><span>'+it.label+'</span><input type="number" inputmode="numeric" min="0" data-dedit="'+sec+'.'+it.id+'" value="'+q+'" oninput="recalcDrawerEdit()" style="'+inp+'"></div>';
+    });
+  });
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:14px;"><span>Tip-out $</span><input type="number" inputmode="decimal" step="0.01" id="dedit-tip" value="'+(breakdown.tipout||0)+'" oninput="recalcDrawerEdit()" style="'+inp+'"></div>';
+  if(e.pos_expected != null) html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:14px;"><span>POS expected $</span><input type="number" inputmode="decimal" step="0.01" id="dedit-pos" value="'+e.pos_expected+'" oninput="recalcDrawerEdit()" style="'+inp+'"></div>';
+  html += '<div id="dedit-total" style="margin-top:10px;font-weight:700;font-size:15px;"></div></div>'
+    + '<div style="display:flex;gap:10px;margin-top:12px;"><button class="btn btn-secondary" style="flex:1;" onclick="viewDrawerHistoryEntry('+idx+')">Cancel</button><button class="btn btn-primary" style="flex:1;" onclick="saveDrawerEdit()">Save changes</button></div>';
+  document.getElementById('drawer-history-entry-content').innerHTML = html;
+  recalcDrawerEdit();
+}
+function _drawerEditCalc() {
+  var e = _histSelectedRegEntries[_drawerEditIdx];
+  var total = 0, breakdown = {};
+  document.querySelectorAll('[data-dedit]').forEach(function(inp){
+    var p = inp.getAttribute('data-dedit').split('.'), sec = p[0], id = p[1];
+    var q = parseInt(inp.value, 10) || 0;
+    if(!breakdown[sec]) breakdown[sec] = {};
+    breakdown[sec][id] = q;
+    var item = DRAWER_ITEMS[sec].filter(function(it){ return it.id === id; })[0];
+    total += q * item.value;
+  });
+  total = Math.round(total * 100) / 100;
+  var tip = Math.round((parseFloat(document.getElementById('dedit-tip').value) || 0) * 100) / 100;
+  breakdown.tipout = tip;
+  var adjusted = total - tip;
+  var start = Number(e.starting_balance) || 0;
+  var pull = (e.count_type === 'spot_check') ? null : Math.round((adjusted - start) * 100) / 100;
+  var posEl = document.getElementById('dedit-pos');
+  var posExpected = e.pos_expected, posVariance = e.pos_variance;
+  if(posEl && posEl.value.trim() !== '') { posExpected = Math.round((parseFloat(posEl.value) || 0) * 100) / 100; posVariance = Math.round((adjusted - posExpected) * 100) / 100; }
+  return {total: total, breakdown: breakdown, pull: pull, posExpected: posExpected, posVariance: posVariance};
+}
+function recalcDrawerEdit() {
+  var c = _drawerEditCalc(), el = document.getElementById('dedit-total');
+  var t = 'Total $' + c.total.toFixed(2);
+  if(c.pull != null) t += Math.abs(c.pull) < 0.005 ? ' · EVEN' : (c.pull > 0 ? ' · PULL $' + c.pull.toFixed(2) : ' · SHORT $' + Math.abs(c.pull).toFixed(2));
+  el.textContent = t;
+  el.style.color = (c.pull != null && c.pull < -0.005) ? '#c8102e' : '#1a7a3c';
+}
+async function saveDrawerEdit() {
+  var e = _histSelectedRegEntries[_drawerEditIdx];
+  var c = _drawerEditCalc();
+  c.breakdown.edited = {by: getCurrentUser(), at: new Date().toISOString()};
+  var patch = {counts_json: JSON.stringify(c.breakdown), total: c.total, pull_amount: c.pull, pos_expected: c.posExpected, pos_variance: c.posVariance};
+  try {
+    var r = await fetch(SUPABASE_URL + '/rest/v1/darien_drawer_counts?id=eq.' + e.id, {
+      method: 'PATCH',
+      headers: {'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Prefer':'return=minimal'},
+      body: JSON.stringify(patch)
+    });
+    if(!r.ok) throw new Error('Save failed');
+  } catch(err) { alert('Could not save: ' + err.message); return; }
+  Object.assign(e, patch);
+  viewDrawerHistoryEntry(_drawerEditIdx);
 }
 
 // "Print Everything" -- the end-of-day report covering every drawer counted
