@@ -370,7 +370,7 @@ const clean=s=>String(s||'').trim().replace(/\s+/g,' ');
 const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
 const dlbl=k=>new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-let me=store('preplists-me'),st='',NAMES=[],ROWS=[],STAFF={},tab=store('preplists-tab')||'prep',chan=null,logBy='week',LOG=[];
+let me=null,st='',NAMES=[],ROWS=[],STAFF={},tab=store('preplists-tab')||'prep',chan=null,logBy='week',LOG=[];
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 function hint(t,ms){$('#hint').textContent=t;$('#hint').hidden=!t;if(t&&ms)setTimeout(()=>hint(''),ms)}
 /* sign in: same staff list as Cat Prep */
@@ -393,7 +393,7 @@ $('#inBtn').addEventListener('click',async()=>{if(!st){$('#err').textContent='Pi
 $('#outBtn').addEventListener('click',()=>{me=null;store('preplists-me',null);if(chan){db.removeChannel(chan);chan=null}start()});
 function start(){$('#err').textContent='';
   if(!me){show('s-in');$('#outBtn').hidden=true;$('#ttl').textContent='Prep Lists';$('#sub').textContent='Sign in';$('#nm').value='';setSt('');return}
-  show('s-app');$('#outBtn').hidden=false;$('#ttl').textContent=me.store+' Prep List';$('#sub').textContent=me.name+' · '+me.store;load();
+  show('s-app');$('#outBtn').hidden=true;$('#ttl').textContent=me.store+' Prep List';$('#sub').textContent=me.name+' · '+me.store;load();
   if(!chan)chan=db.channel('preplist').on('postgres_changes',{event:'*',schema:'public',table:'prep_list_log'},()=>load()).subscribe()}
 /* today */
 const today=()=>key(new Date());
@@ -453,8 +453,21 @@ function printLog(){let[a,b]=logRange();if(!a||!b)return;if(b<a){const x=a;a=b;b
   $('#printArea').innerHTML=`<div class="ps"><h1>${esc(me.store)} prep log</h1><p>Zazzo's Pizza &amp; Catering · ${esc(dlbl(a))} – ${esc(dlbl(b))} · Printed ${esc(when(new Date().toISOString()))}</p>
     ${ks.length?ks.map(k=>`<table><thead><tr><th colspan="2">${esc(dlbl(k))}</th></tr></thead><tbody>${days[k].map(r=>`<tr><td class="${r.done_at?'':'miss'}">${esc(r.item)}</td><td class="r">${r.done_at?esc((STAFF[r.done_by]||'—')+' · '+when(r.done_at)):'<span class="miss">Not done</span>'}</td></tr>`).join('')}</tbody></table>`).join(''):'<p>No prep logged for these days.</p>'}</div>`;
   setTimeout(()=>{try{window.print()}catch(e){}},50)}
-$('#dRef').addEventListener('click',()=>{if(me)load();else start()});
-start();
+$('#dRef').addEventListener('click',()=>{if(me)load();else bootUser()});
+/* use whoever is signed in to the Darien app (same phone, same name) */
+async function bootUser(){
+  const nm=clean(localStorage.getItem('zp_user_name'));
+  const msg=t=>{show('s-in');$('#s-in').innerHTML='<div class="fcard"><b>'+t+'</b></div>'};
+  if(!nm){msg('Sign in to the app first, then open Prep Lists.');return}
+  st='Darien';
+  const r=await db.from('cat_prep_staff').select('id,name').eq('store','Darien');
+  if(r.error){msg('Could not connect. Tap the red refresh button to try again.');return}
+  const ALIAS={ely:'eleazar calero'};const want=(ALIAS[nm.toLowerCase()]||nm).toLowerCase();
+  let u=(r.data||[]).find(x=>x.name.toLowerCase()===want);
+  if(!u){const ins=await db.from('cat_prep_staff').insert({store:'Darien',name:nm,pin_hash:await hash('Darien|'+nm.toLowerCase()+'|2026')}).select('id,name').single();
+    if(ins.error){msg('Could not connect. Tap the red refresh button to try again.');return}u=ins.data}
+  me={id:u.id,name:u.name,store:'Darien'};start()}
+bootUser();
 }
 </script>
 </body></html>
