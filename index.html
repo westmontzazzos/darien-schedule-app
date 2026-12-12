@@ -880,7 +880,9 @@ body {
 .sched-inline-input{text-transform:uppercase;}
 .TCard{background:var(--white);border:2.5px solid #2E7D4F;border-radius:14px;padding:22px 10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.08);cursor:pointer;transition:transform 0.1s;-webkit-tap-highlight-color:transparent;user-select:none;display:flex;flex-direction:column;align-items:center;gap:5px;}
 .TCard:active{transform:scale(0.97);}
-@media (max-width:600px){ #home-tile-grid{ gap:8px !important; } #home-tile-grid .TCard{ padding:12px 8px !important; gap:3px !important; } #home-tile-grid .TCard .TCard-icon{ font-size:26px !important; margin-bottom:0 !important; } }
+.TCard-icon svg{width:38px;height:38px;display:block;margin:0 auto;}
+#cal-sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:14px 0 4px;}
+@media (max-width:600px){ #home-tile-grid, #cal-sub-grid{ gap:8px !important; } #home-tile-grid .TCard, #cal-sub-grid .TCard{ padding:12px 8px !important; gap:3px !important; } #home-tile-grid .TCard .TCard-icon, #cal-sub-grid .TCard .TCard-icon{ font-size:26px !important; margin-bottom:0 !important; } }
 .TCard-icon{font-size:30px;margin-bottom:3px;}
 .TCard-title{font-family:Georgia,'Playfair Display',serif;font-size:16px;font-weight:700;color:#1a1a1a;white-space:nowrap;}
 .TCard-sub{font-family:Georgia,serif;font-style:italic;font-size:12px;color:var(--red);}
@@ -4923,15 +4925,12 @@ document.addEventListener("DOMContentLoaded",function(){
       <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v4.4</div>
     </div>
     <div id="home-tile-grid" class="Home-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:11px;">
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('schedule',null);})"><span class="TCard-icon">📅</span><span class="TCard-title">Schedule</span><span class="TCard-sub">Weekly staff schedule</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('runsheets',null);})"><span class="TCard-icon">📋</span><span class="TCard-title">Run Sheets</span><span class="TCard-sub">Daily staff run sheets</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('update',null);})"><span class="TCard-icon">📸</span><span class="TCard-title">Schedule Upload</span><span class="TCard-sub">Upload new schedule</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('hitlist',null);})"><span class="TCard-icon">🌡️</span><span class="TCard-title">Heat Map</span><span class="TCard-sub">Labor cost tracking</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('timeoff',null);})"><span class="TCard-icon">🗓️</span><span class="TCard-title">Time Off</span><span class="TCard-sub">Requests by person</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('drawer',null);})"><span class="TCard-icon">💰</span><span class="TCard-title">Drawer Count</span><span class="TCard-sub">Register counts by shift</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('forms',null);})"><span class="TCard-icon">📋</span><span class="TCard-title">Forms</span><span class="TCard-sub">Print forms</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){openPrepLists();})"><span class="TCard-icon">🥘</span><span class="TCard-title">Prep Lists</span><span class="TCard-sub">Daily prep checklist</span></div>
-      <div class="TCard" id="admin-home-tile" style="display:none;" onclick="gatedTileClick(function(){showTab('admin',null);})"><span class="TCard-icon">🔐</span><span class="TCard-title">Admin</span><span class="TCard-sub">Owners only</span></div>
+      <div class="TCard" onclick="gatedTileClick(function(){_schedShowingCalendar=true;showTab('schedule',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="30" height="27" rx="4" fill="#fff"/><path d="M5 16h30" /><rect x="5" y="8" width="30" height="8" rx="4" fill="#C8102E" stroke="#C8102E"/><path d="M12 4v7M28 4v7"/><g fill="#222" stroke="none"><circle cx="12" cy="22" r="1.7"/><circle cx="20" cy="22" r="1.7"/><circle cx="28" cy="22" r="1.7"/><circle cx="12" cy="29" r="1.7"/><circle cx="20" cy="29" r="1.7"/><circle cx="28" cy="29" r="1.7" fill="#C8102E"/></g></svg></span><span class="TCard-title">Calendar</span><span class="TCard-sub">Schedules &amp; run sheets</span></div>
+      <div class="TCard" onclick="gatedTileClick(function(){showTab('hitlist',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 24V8a5 5 0 0 1 10 0v16a8 8 0 1 1-10 0z" fill="#fff"/><circle cx="20" cy="30" r="4.2" fill="#C8102E" stroke="#C8102E"/><path d="M20 28V13" stroke="#C8102E" stroke-width="3"/><path d="M29 11h4M29 16h4M29 21h4" /></svg></span><span class="TCard-title">Heat Map</span><span class="TCard-sub">Labor cost tracking</span></div>
+      <div class="TCard" onclick="gatedTileClick(function(){showTab('drawer',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="4" width="20" height="10" rx="2" fill="#fff"/><path d="M14 9h12" stroke="#2E7D4F" stroke-width="2.5"/><path d="M8 14h24l3 8H5z" fill="#fff"/><rect x="5" y="22" width="30" height="12" rx="2" fill="#C8102E" stroke="#C8102E"/><rect x="12" y="26" width="16" height="4" rx="1" fill="#fff" stroke="#fff"/><g fill="#222" stroke="none"><circle cx="14" cy="18" r="1.2"/><circle cx="20" cy="18" r="1.2"/><circle cx="26" cy="18" r="1.2"/></g></svg></span><span class="TCard-title">Drawer Count</span><span class="TCard-sub">Register counts by shift</span></div>
+      <div class="TCard" onclick="gatedTileClick(function(){showTab('forms',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="24" height="30" rx="3" fill="#fff"/><rect x="14" y="3" width="12" height="7" rx="2" fill="#C8102E" stroke="#C8102E"/><path d="M13 17h14M13 22h14M13 27h8"/></svg></span><span class="TCard-title">Forms</span><span class="TCard-sub">Print forms</span></div>
+      <div class="TCard" onclick="gatedTileClick(function(){openPrepLists();})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h24v10a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#fff"/><path d="M6 14h28" /><rect x="6" y="14" width="28" height="4" rx="2" fill="#C8102E" stroke="#C8102E"/><path d="M8 22H4M32 22h4"/><path d="M15 9c-2-2 2-3 0-6M21 9c-2-2 2-3 0-6M27 9c-2-2 2-3 0-6" stroke="#888"/></svg></span><span class="TCard-title">Prep Lists</span><span class="TCard-sub">Daily prep checklist</span></div>
+      <div class="TCard" id="admin-home-tile" style="display:none;" onclick="gatedTileClick(function(){showTab('admin',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="17" width="24" height="18" rx="3" fill="#C8102E" stroke="#C8102E"/><path d="M13 17v-5a7 7 0 0 1 14 0v5"/><circle cx="20" cy="26" r="2.6" fill="#fff" stroke="#fff"/><path d="M20 28v3" stroke="#fff"/></svg></span><span class="TCard-title">Admin</span><span class="TCard-sub">Owners only</span></div>
     </div>
   </div>
 </div>
@@ -9570,7 +9569,23 @@ async function renderScheduleCalendar() {
     + '<div class="Cal-action-btn" onclick="gatedShowDomsNotes()"><div class="Cal-action-icon">🗒️</div><div class="Cal-action-label">Notes</div></div>'
     + '</div>';
 
+  // The four screens that live under the calendar
+  html += '<div id="cal-sub-grid">'
+    + '<div class="TCard" onclick="openThisWeekSchedule()"><span class="TCard-icon">📅</span><span class="TCard-title">Schedule</span><span class="TCard-sub">This week\'s staff schedule</span></div>'
+    + '<div class="TCard" onclick="gatedTileClick(function(){showTab(\'runsheets\',null);})"><span class="TCard-icon">📋</span><span class="TCard-title">Run Sheets</span><span class="TCard-sub">Daily staff run sheets</span></div>'
+    + '<div class="TCard" onclick="gatedTileClick(function(){showTab(\'update\',null);})"><span class="TCard-icon">📸</span><span class="TCard-title">Schedule Upload</span><span class="TCard-sub">Upload new schedule</span></div>'
+    + '<div class="TCard" onclick="gatedTileClick(function(){showTab(\'timeoff\',null);})"><span class="TCard-icon">🗓️</span><span class="TCard-title">Time Off</span><span class="TCard-sub">Requests by person</span></div>'
+    + '</div>';
+
   el.innerHTML = html;
+}
+
+function openThisWeekSchedule() {
+  var d = new Date(); d.setHours(12,0,0,0);
+  var back = d.getDay() === 0 ? 6 : d.getDay() - 1;
+  d.setDate(d.getDate() - back);
+  var key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  openCalendarWeek(key);
 }
 
 // Loads the week that starts on the clicked Monday and switches to the
