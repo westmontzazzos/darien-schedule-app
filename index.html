@@ -4930,6 +4930,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="TCard" onclick="gatedTileClick(function(){showTab('timeoff',null);})"><span class="TCard-icon">🗓️</span><span class="TCard-title">Time Off</span><span class="TCard-sub">Requests by person</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){showTab('drawer',null);})"><span class="TCard-icon">💰</span><span class="TCard-title">Drawer Count</span><span class="TCard-sub">Register counts by shift</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){showTab('forms',null);})"><span class="TCard-icon">📋</span><span class="TCard-title">Forms</span><span class="TCard-sub">Print forms</span></div>
+      <div class="TCard" onclick="gatedTileClick(function(){openPrepLists();})"><span class="TCard-icon">🥘</span><span class="TCard-title">Prep Lists</span><span class="TCard-sub">Daily prep checklist</span></div>
       <div class="TCard" id="admin-home-tile" style="display:none;" onclick="gatedTileClick(function(){showTab('admin',null);})"><span class="TCard-icon">🔐</span><span class="TCard-title">Admin</span><span class="TCard-sub">Owners only</span></div>
     </div>
   </div>
@@ -16285,5 +16286,20 @@ var _addPersonMode = 'roster';
 </div>
 <div id="zp-version-badge" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;background:#1f7a3d;color:#fff;font:700 10px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:0.12em;padding:3px 9px;border-radius:0 0 8px 8px;opacity:0.92;">NEW VERSION</div>
 <style>@media print{#zp-version-badge{display:none!important}}</style>
+<div id="prep-overlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483100;background:#fff;">
+  <iframe id="prep-frame" title="Prep Lists" style="border:0;width:100%;height:100%;display:block;background:#fff;"></iframe>
+  <button type="button" onclick="closePrepLists()" aria-label="Home" style="position:absolute;left:16px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:#E31010;color:#fff;font-size:22px;line-height:1;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);">&#127968;</button>
+</div>
+<script>
+function openPrepLists(){
+  var f=document.getElementById('prep-frame');
+  f.src='prep.html?v='+Date.now();
+  document.getElementById('prep-overlay').style.display='block';
+}
+function closePrepLists(){
+  document.getElementById('prep-overlay').style.display='none';
+  document.getElementById('prep-frame').src='about:blank';
+}
+</script>
 </body>
 </html>
