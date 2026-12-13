@@ -4937,9 +4937,10 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <div id="global-status-bar" style="display:none;padding:6px 14px;text-align:center;font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:0.06em;color:#fff;"></div>
-<div id="global-user-bar" style="display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:5px 14px;background:#f7f7f7;border-bottom:1px solid #eee;font-size:11px;color:#888;">
+<div id="global-user-bar" style="position:sticky;top:0;z-index:1500;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:5px 14px;background:#f7f7f7;border-bottom:1px solid #eee;font-size:11px;color:#888;">
   Signed in as <b id="global-user-display" style="color:#333;"></b>
   <a href="#" onclick="switchUser();return false;" style="color:#c8102e;text-decoration:underline;font-weight:600;">Switch User</a>
+  <button type="button" id="nav-back-btn" onclick="navBack()" aria-label="Back" style="display:none;margin-left:auto;height:26px;padding:0 12px 0 9px;border-radius:13px;border:0;background:#E31010;color:#fff;font:700 13px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.02em;">&#8249; Back</button>
 </div>
 
 <!-- RUN SHEETS -->
@@ -16429,6 +16430,56 @@ function closePrepLists(){
 window.addEventListener('popstate',function(){
   if(_embOpen){_embOpen=false;_hideEmbed();}
 });
+
+/* ===== Back button (top right of the signed-in bar): goes to the PREVIOUS page, not home =====
+   Screens that already have their own Back button (the Drawer Count sub-screens) don't show this one. */
+(function(){
+  var stack=[], inBack=false;
+  function desc(){return {tab:currentTab, cal:!!_schedShowingCalendar};}
+  function same(a,b){return a.tab===b.tab&&(a.tab!=='schedule'||a.cal===b.cal);}
+  function push(d){var t=stack[stack.length-1]; if(t&&same(t,d))return; stack.push(d); if(stack.length>40)stack.shift();}
+  function drawerHasOwnBack(){
+    if(currentTab!=='drawer')return false;
+    var f=document.getElementById('drawer-count-form');
+    if(f&&f.style.display==='block')return true;
+    return ['type-choice','history','history-day','history-register','history-entry'].some(function(n){
+      var e=document.getElementById('drawer-'+n+'-screen');return e&&e.style.display==='block';});
+  }
+  function update(){
+    var b=document.getElementById('nav-back-btn');if(!b)return;
+    b.style.display=(currentTab!=='home'&&!drawerHasOwnBack())?'inline-block':'none';
+  }
+  var _showTab=showTab;
+  showTab=function(tab,btn){
+    var p=desc(); var r=_showTab.apply(this,arguments);
+    if(!inBack&&currentTab!==p.tab)push(p);
+    update(); return r;
+  };
+  var _home=goHome;
+  goHome=function(){var r=_home.apply(this,arguments); stack=[]; update(); return r;};
+  var _svm=setScheduleViewMode;
+  setScheduleViewMode=function(showing){
+    var p=desc(); var r=_svm.apply(this,arguments);
+    if(!inBack&&currentTab==='schedule'&&p.cal!==!!showing)push(p);
+    update(); return r;
+  };
+  var _sds=showDrawerScreen;
+  showDrawerScreen=function(){var r=_sds.apply(this,arguments); update(); return r;};
+  var _sdr=showDrawerScreenRaw;
+  showDrawerScreenRaw=function(){var r=_sdr.apply(this,arguments); update(); return r;};
+  window.navBack=function(){
+    var cur=desc(), e;
+    while((e=stack.pop())&&same(e,cur)){}
+    if(!e){goHome();return;}
+    inBack=true;
+    try{
+      if(e.tab==='home'){goHome();}
+      else{_schedShowingCalendar=e.cal; showTab(e.tab,null);}
+    }finally{inBack=false;}
+    update();
+  };
+  update();
+})();
 </script>
 </body>
 </html>
