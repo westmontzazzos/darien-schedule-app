@@ -16415,6 +16415,11 @@ function openPrepLists(){
 function openCatPrep(){
   _openEmbed('https://zazzos-cat-prep.netlify.app/?app=darien&user='+encodeURIComponent(localStorage.getItem('zp_user_name')||''));
 }
+/* The tools have their own Back button (top right): one step back inside the tool, or out to the Darien home */
+window.addEventListener('message',function(e){
+  var f=document.getElementById('prep-frame');
+  if(f&&e.source===f.contentWindow&&e.data&&e.data.zpExit===1)closePrepLists();
+});
 /* Home button: back to the Darien home screen */
 function closePrepLists(){
   _hideEmbed();
