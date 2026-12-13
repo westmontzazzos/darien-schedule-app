@@ -4930,6 +4930,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="TCard" onclick="gatedTileClick(function(){showTab('drawer',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="4" width="20" height="10" rx="2" fill="#fff"/><path d="M14 9h12" stroke="#2E7D4F" stroke-width="2.5"/><path d="M8 14h24l3 8H5z" fill="#fff"/><rect x="5" y="22" width="30" height="12" rx="2" fill="#C8102E" stroke="#C8102E"/><rect x="12" y="26" width="16" height="4" rx="1" fill="#fff" stroke="#fff"/><g fill="#222" stroke="none"><circle cx="14" cy="18" r="1.2"/><circle cx="20" cy="18" r="1.2"/><circle cx="26" cy="18" r="1.2"/></g></svg></span><span class="TCard-title">Drawer Count</span><span class="TCard-sub">Register counts by shift</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){showTab('forms',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="24" height="30" rx="3" fill="#fff"/><rect x="14" y="3" width="12" height="7" rx="2" fill="#C8102E" stroke="#C8102E"/><path d="M13 17h14M13 22h14M13 27h8"/></svg></span><span class="TCard-title">Forms</span><span class="TCard-sub">Print forms</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){openPrepLists();})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h24v10a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#fff"/><path d="M6 14h28" /><rect x="6" y="14" width="28" height="4" rx="2" fill="#C8102E" stroke="#C8102E"/><path d="M8 22H4M32 22h4"/><path d="M15 9c-2-2 2-3 0-6M21 9c-2-2 2-3 0-6M27 9c-2-2 2-3 0-6" stroke="#888"/></svg></span><span class="TCard-title">Prep Lists</span><span class="TCard-sub">Daily prep checklist</span></div>
+      <div class="TCard" onclick="gatedTileClick(function(){openCatPrep();})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 28a14 14 0 0 1 28 0z" fill="#fff"/><circle cx="20" cy="11" r="2.2" fill="#C8102E" stroke="#C8102E"/><path d="M3 32h34"/><path d="M12 22a8 8 0 0 1 5-5" stroke="#888"/></svg></span><span class="TCard-title">Catering Prep</span><span class="TCard-sub">Catering prep &amp; tickets</span></div>
       <div class="TCard" id="admin-home-tile" style="display:none;" onclick="gatedTileClick(function(){showTab('admin',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="17" width="24" height="18" rx="3" fill="#C8102E" stroke="#C8102E"/><path d="M13 17v-5a7 7 0 0 1 14 0v5"/><circle cx="20" cy="26" r="2.6" fill="#fff" stroke="#fff"/><path d="M20 28v3" stroke="#fff"/></svg></span><span class="TCard-title">Admin</span><span class="TCard-sub">Owners only</span></div>
     </div>
   </div>
@@ -16398,15 +16399,31 @@ var _addPersonMode = 'roster';
   <button type="button" onclick="closePrepLists()" aria-label="Home" style="position:absolute;left:16px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:#E31010;color:#fff;font-size:22px;line-height:1;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);">&#127968;</button>
 </div>
 <script>
-function openPrepLists(){
-  var f=document.getElementById('prep-frame');
-  f.src='https://zazzos-prep-lists.netlify.app/?app=darien&user='+encodeURIComponent(localStorage.getItem('zp_user_name')||'');
+var _embOpen=false;
+function _openEmbed(url){
+  document.getElementById('prep-frame').src=url;
   document.getElementById('prep-overlay').style.display='block';
+  if(!_embOpen){_embOpen=true;try{history.pushState({zpEmbed:1},'');}catch(e){}}
 }
-function closePrepLists(){
+function _hideEmbed(){
   document.getElementById('prep-overlay').style.display='none';
   document.getElementById('prep-frame').src='about:blank';
 }
+function openPrepLists(){
+  _openEmbed('https://zazzos-prep-lists.netlify.app/?app=darien&user='+encodeURIComponent(localStorage.getItem('zp_user_name')||''));
+}
+function openCatPrep(){
+  _openEmbed('https://zazzos-cat-prep.netlify.app/?app=darien&user='+encodeURIComponent(localStorage.getItem('zp_user_name')||''));
+}
+/* Home button: back to the Darien home screen */
+function closePrepLists(){
+  _hideEmbed();
+  if(_embOpen){_embOpen=false;try{if(history.state&&history.state.zpEmbed)history.back();}catch(e){}}
+}
+/* Phone Back / swipe-back while a tool is open: also back to the Darien home screen */
+window.addEventListener('popstate',function(){
+  if(_embOpen){_embOpen=false;_hideEmbed();}
+});
 </script>
 </body>
 </html>
