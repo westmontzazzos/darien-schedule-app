@@ -4937,10 +4937,9 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <div id="global-status-bar" style="display:none;padding:6px 14px;text-align:center;font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:0.06em;color:#fff;"></div>
-<div id="global-user-bar" style="position:sticky;top:0;z-index:1500;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:5px 14px;background:#f7f7f7;border-bottom:1px solid #eee;font-size:11px;color:#888;">
+<div id="global-user-bar" style="display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:5px 14px;background:#f7f7f7;border-bottom:1px solid #eee;font-size:11px;color:#888;">
   Signed in as <b id="global-user-display" style="color:#333;"></b>
   <a href="#" onclick="switchUser();return false;" style="color:#c8102e;text-decoration:underline;font-weight:600;">Switch User</a>
-  <button type="button" id="nav-back-btn" onclick="navBack()" aria-label="Back" style="display:none;margin-left:auto;height:26px;padding:0 12px 0 9px;border-radius:13px;border:0;background:#E31010;color:#fff;font:700 13px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.02em;">&#8249; Back</button>
 </div>
 
 <!-- RUN SHEETS -->
@@ -16431,10 +16430,11 @@ window.addEventListener('popstate',function(){
   if(_embOpen){_embOpen=false;_hideEmbed();}
 });
 
-/* ===== Back button (top right of the signed-in bar): goes to the PREVIOUS page, not home =====
-   Screens that already have their own Back button (the Drawer Count sub-screens) don't show this one. */
+
+/* ===== Back button, in the red banner at the top of each screen (same look as the catering app's header Back):
+   goes to the PREVIOUS page, not home. Screens that already have their own Back (Drawer Count sub-screens) don't show it. ===== */
 (function(){
-  var stack=[], inBack=false;
+  var stack=[], inBack=false, btn=null;
   function desc(){return {tab:currentTab, cal:!!_schedShowingCalendar};}
   function same(a,b){return a.tab===b.tab&&(a.tab!=='schedule'||a.cal===b.cal);}
   function push(d){var t=stack[stack.length-1]; if(t&&same(t,d))return; stack.push(d); if(stack.length>40)stack.shift();}
@@ -16445,9 +16445,30 @@ window.addEventListener('popstate',function(){
     return ['type-choice','history','history-day','history-register','history-entry'].some(function(n){
       var e=document.getElementById('drawer-'+n+'-screen');return e&&e.style.display==='block';});
   }
+  function mk(){
+    if(btn)return btn;
+    btn=document.createElement('button');btn.type='button';btn.id='nav-back-btn';btn.setAttribute('aria-label','Back');
+    btn.innerHTML='&#8249; Back';btn.onclick=function(){navBack();};
+    btn.style.cssText='position:absolute;top:14px;right:14px;z-index:5;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font:600 15px "DM Sans",-apple-system,Helvetica,Arial,sans-serif;white-space:nowrap;';
+    return btn;
+  }
+  function headerFor(tab){
+    var t=document.getElementById('tab-'+tab);if(!t)return null;
+    var hs=t.querySelectorAll('.report-header');
+    var tt=t.getBoundingClientRect().top;
+    for(var i=0;i<hs.length;i++){if(hs[i].offsetParent!==null&&hs[i].getBoundingClientRect().top-tt<150)return hs[i];}
+    var bar=t.querySelector('.nav-back-bar');
+    if(!bar){bar=document.createElement('div');bar.className='nav-back-bar';
+      bar.style.cssText='position:relative;background:#0c0c0c;border-bottom:3px solid #E31010;min-height:62px;margin-bottom:10px;';
+      t.insertBefore(bar,t.firstChild);}
+    return bar;
+  }
   function update(){
-    var b=document.getElementById('nav-back-btn');if(!b)return;
-    b.style.display=(currentTab!=='home'&&!drawerHasOwnBack())?'inline-block':'none';
+    var b=mk();
+    if(currentTab==='home'||drawerHasOwnBack()){if(b.parentNode)b.parentNode.removeChild(b);return;}
+    var h=headerFor(currentTab);if(!h){if(b.parentNode)b.parentNode.removeChild(b);return;}
+    if(getComputedStyle(h).position==='static')h.style.position='relative';
+    if(b.parentNode!==h)h.appendChild(b);
   }
   var _showTab=showTab;
   showTab=function(tab,btn){
