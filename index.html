@@ -4922,7 +4922,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div style="text-align:center;margin-bottom:14px;">
       <div style="font-family:'Libre Baskerville',Georgia,serif;font-size:40px;font-weight:700;color:#C8102E;line-height:1;touch-action:manipulation;">Z<span style="cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:inline-block;padding:14px 8px;margin:-14px -8px;">a</span>zzo's</div>
       <div id="home-westmont-tap" onclick="tapWestmontSecret()" style="font-family:Georgia,'Playfair Display',serif;font-size:24px;color:#222;margin-top:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;">Darien</div>
-      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v4.4</div>
+      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v4.5</div>
     </div>
     <div id="home-tile-grid" class="Home-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:11px;">
       <div class="TCard" onclick="gatedTileClick(function(){_schedShowingCalendar=true;showTab('schedule',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="30" height="27" rx="4" fill="#fff"/><path d="M5 16h30" /><rect x="5" y="8" width="30" height="8" rx="4" fill="#C8102E" stroke="#C8102E"/><path d="M12 4v7M28 4v7"/><g fill="#222" stroke="none"><circle cx="12" cy="22" r="1.7"/><circle cx="20" cy="22" r="1.7"/><circle cx="28" cy="22" r="1.7"/><circle cx="12" cy="29" r="1.7"/><circle cx="20" cy="29" r="1.7"/><circle cx="28" cy="29" r="1.7" fill="#C8102E"/></g></svg></span><span class="TCard-title">Calendar</span><span class="TCard-sub">Schedules &amp; run sheets</span></div>
@@ -7842,22 +7842,56 @@ function formPrintCSS() {
 function formPageHead(title) {
   return '<div class="page-head"><img src="'+ZA_LOGO+'"><div><div class="ph-title">'+title+'</div><div class="ph-sub">Zazzo&#39;s Pizza &amp; Catering &mdash; Darien</div></div></div>';
 }
-// Shared print path for every printout. The form is shown full-screen in a visible preview with a
-// Print button and a Close button. Recent iPhone updates stopped printing from a hidden frame, so
-// the Print button calls print() on the visible frame straight from your tap (the one way iPhone
-// always allows). It also tries once on its own, like before. The preview stays until you tap
-// Close: iPhone reports "print finished" before the preview has drawn, so it is never removed
-// automatically. Printing from a new window is deliberately NOT used: in the home-screen app that
-// window has no way back and the app looks frozen.
+// Shared print path for every printout. The form is shown full-screen with a Print and a Close button.
+// Recent iPhone updates stopped printing from inside a frame, so the form is placed in the app's own
+// page (inside a shadow root, so its styles can't touch the app) and Print calls the page's own print()
+// straight from your tap. When printing, everything else on the page is hidden by CSS.
+// It stays until you tap Close: iPhone reports "print finished" before the preview has drawn.
+// Printing from a new window is deliberately NOT used: in the home-screen app that window has no way
+// back and the app looks frozen.
 function closeZpPrint() {
-  try { var o = document.getElementById('zp-print-overlay'); if(o && o.parentNode) o.parentNode.removeChild(o); } catch(e) {}
+  try {
+    var o = document.getElementById('zp-print-overlay'); if(o && o.parentNode) o.parentNode.removeChild(o);
+    var ps = document.getElementById('zp-page-style'); if(ps && ps.parentNode) ps.parentNode.removeChild(ps);
+    document.body.classList.remove('zp-printing');
+  } catch(e) {}
 }
 function zpPrintHtml(html, delay) {
+  try { zpPrintHtmlInner(html, delay); } catch(e) { alert('Print problem: ' + (e && e.message ? e.message : e)); }
+}
+function zpPrintHtmlInner(html, delay) {
   closeZpPrint();
+  // one-time print rules for the page itself
+  if(!document.getElementById('zp-print-rules')) {
+    var rs = document.createElement('style'); rs.id = 'zp-print-rules';
+    rs.textContent = '@media print{'
+      + 'body.zp-printing > *:not(#zp-print-overlay){display:none !important;}'
+      + 'body.zp-printing #zp-print-overlay{position:static !important;display:block !important;background:#fff !important;height:auto !important;}'
+      + 'body.zp-printing #zp-print-bar{display:none !important;}'
+      + 'body.zp-printing #zp-print-scroll{overflow:visible !important;height:auto !important;}'
+      + 'html.zp-printing-root,body.zp-printing{height:auto !important;overflow:visible !important;background:#fff !important;}}';
+    document.head.appendChild(rs);
+  }
+  // split the form into its styles and its content; the form's "body" rules move to a wrapper
+  var d = new DOMParser().parseFromString(html, 'text/html');
+  var pageRules = '';
+  d.querySelectorAll('style').forEach(function(st){
+    var css = st.textContent;
+    css = css.replace(/@page\s*[^{]*\{[^}]*\}/g, function(m){ pageRules += m + '\n'; return ''; });
+    css = css.replace(/(^|[,{}\s])(html|body)(?=[\s,{.:#\[])/g, '$1.zp-body');
+    st.textContent = css;
+  });
+  if(pageRules) {
+    var pg = document.createElement('style'); pg.id = 'zp-page-style'; pg.textContent = pageRules;
+    document.head.appendChild(pg);
+  }
+  var styles = '';
+  d.head.querySelectorAll('style').forEach(function(st){ styles += '<style>' + st.textContent + '</style>'; });
   var ov = document.createElement('div');
   ov.id = 'zp-print-overlay';
   ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483200;background:#e9e8e5;display:flex;flex-direction:column;';
   var bar = document.createElement('div');
+  bar.id = 'zp-print-bar';
   bar.style.cssText = 'flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:#0c0c0c;border-bottom:3px solid #E31010;';
   var btnCss = 'min-height:44px;padding:0 18px;border-radius:10px;font:700 16px -apple-system,Helvetica,Arial,sans-serif;';
   var closeBtn = document.createElement('button');
@@ -7867,15 +7901,20 @@ function zpPrintHtml(html, delay) {
   printBtn.type = 'button'; printBtn.innerHTML = '&#128424; Print';
   printBtn.style.cssText = btnCss + 'border:0;background:#E31010;color:#fff;';
   bar.appendChild(closeBtn); bar.appendChild(printBtn);
-  var iframe = document.createElement('iframe');
-  iframe.id = 'zp-print-frame';
-  iframe.style.cssText = 'flex:1 1 auto;width:100%;border:0;background:#fff;';
-  ov.appendChild(bar); ov.appendChild(iframe);
+  var scroll = document.createElement('div');
+  scroll.id = 'zp-print-scroll';
+  scroll.style.cssText = 'flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;';
+  var host = document.createElement('div');
+  host.id = 'zp-print-host';
+  scroll.appendChild(host);
+  ov.appendChild(bar); ov.appendChild(scroll);
   document.body.appendChild(ov);
-  var doc = iframe.contentDocument;
-  doc.open(); doc.write(html); doc.close();
-  function doPrint() { try { var cw = iframe.contentWindow; cw.focus(); cw.print(); } catch(e) {} }
-  closeBtn.onclick = closeZpPrint;
+  var root = host.attachShadow({mode:'open'});
+  root.innerHTML = styles + '<div class="zp-body">' + d.body.innerHTML + '</div>';
+  document.body.classList.add('zp-printing');
+  document.documentElement.classList.add('zp-printing-root');
+  function doPrint() { try { window.focus(); window.print(); } catch(e) {} }
+  closeBtn.onclick = function(){ closeZpPrint(); document.documentElement.classList.remove('zp-printing-root'); };
   printBtn.onclick = doPrint;
   setTimeout(doPrint, delay || 400);
 }
@@ -8663,6 +8702,9 @@ async function saveDrawerEdit() {
 // bar at the bottom adds the drawers together. Spot checks are counted-only
 // and never part of any total.
 function printEverythingToday() {
+  try { printEverythingTodayInner(); } catch(e) { alert('Print problem: ' + (e && e.message ? e.message : e)); }
+}
+function printEverythingTodayInner() {
   var businessDate = getBusinessDate();
   // iPhone only allows printing right after a tap. Waiting for a network fetch first uses that
   // moment up and the button silently does nothing -- so print from the counts this screen has
