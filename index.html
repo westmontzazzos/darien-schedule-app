@@ -7856,8 +7856,28 @@ function closeZpPrint() {
     document.body.classList.remove('zp-printing');
   } catch(e) {}
 }
+// Safari in a browser tab prints fine (the original method below). The home-screen app on the newest iPhone
+// software does not open the print dialog at all, so there it shows the page with a Print / Share button that
+// makes a PDF and opens the share sheet (Print, Save to Files...).
+function zpIsStandalone() {
+  try { return window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); } catch(e) { return false; }
+}
 function zpPrintHtml(html, delay) {
+  if(!zpIsStandalone()) { zpPrintHtmlBrowser(html, delay); return; }
   try { zpPrintHtmlInner(html, delay); } catch(e) { alert('Print problem: ' + (e && e.message ? e.message : e)); }
+}
+function zpPrintHtmlBrowser(html, delay) {
+  try { var old = document.getElementById('zp-print-frame'); if(old && old.parentNode) old.parentNode.removeChild(old); } catch(e) {}
+  var iframe = document.createElement('iframe');
+  iframe.id = 'zp-print-frame';
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
+  document.body.appendChild(iframe);
+  var doc = iframe.contentDocument;
+  doc.open(); doc.write(html); doc.close();
+  setTimeout(function(){
+    try { var cw = iframe.contentWindow; cw.focus(); cw.print(); } catch(e) {}
+  }, delay || 400);
 }
 function zpPrintHtmlInner(html, delay) {
   closeZpPrint();
@@ -7902,11 +7922,11 @@ function zpPrintHtmlInner(html, delay) {
   printBtn.type = 'button'; printBtn.innerHTML = '&#128424; Print';
   printBtn.style.cssText = btnCss + 'border:0;background:#E31010;color:#fff;';
   var pdfBtn = document.createElement('button');
-  pdfBtn.type = 'button'; pdfBtn.textContent = 'PDF\u2026'; pdfBtn.disabled = true;
-  pdfBtn.style.cssText = btnCss + 'border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;opacity:.6;';
+  pdfBtn.type = 'button'; pdfBtn.textContent = 'Preparing\u2026'; pdfBtn.disabled = true;
+  pdfBtn.style.cssText = btnCss + 'border:0;background:#E31010;color:#fff;opacity:.6;';
   var rightBox = document.createElement('div');
   rightBox.style.cssText = 'display:flex;gap:8px;';
-  rightBox.appendChild(pdfBtn); rightBox.appendChild(printBtn);
+  rightBox.appendChild(pdfBtn);
   bar.appendChild(closeBtn); bar.appendChild(rightBox);
   var scroll = document.createElement('div');
   scroll.id = 'zp-print-scroll';
@@ -7924,9 +7944,7 @@ function zpPrintHtmlInner(html, delay) {
   document.documentElement.classList.add('zp-printing-root');
   function doPrint() { try { window.focus(); window.print(); } catch(e) {} }
   closeBtn.onclick = function(){ closeZpPrint(); document.documentElement.classList.remove('zp-printing-root'); };
-  printBtn.onclick = doPrint;
   zpPreparePdf(html, pdfBtn, landscapeForm);
-  setTimeout(doPrint, delay || 400);
 }
 
 // PDF / Share: if the iPhone won't open its print menu, this makes the same page as a PDF and opens the
@@ -7972,8 +7990,7 @@ function zpPreparePdf(html, btn, landscape) {
     cleanup();
     var blob = pdf.output('blob');
     var file = new File([blob], name, {type: 'application/pdf'});
-    btn.textContent = '\u2B06 PDF'; btn.disabled = false; btn.style.opacity = '1';
-    btn.style.background = '#fff'; btn.style.color = '#0c0c0c';
+    btn.textContent = '\u2B06 Print / Share'; btn.disabled = false; btn.style.opacity = '1';
     btn.onclick = function(){
       try {
         if(navigator.canShare && navigator.canShare({files: [file]})) {
@@ -7987,7 +8004,7 @@ function zpPreparePdf(html, btn, landscape) {
     };
   }).catch(function(e){
     cleanup();
-    btn.textContent = 'PDF \u2715'; btn.disabled = true;
+    btn.textContent = 'PDF failed'; btn.disabled = true;
     try { console.log('PDF not ready: ' + (e && e.message ? e.message : e)); } catch(x) {}
   });
 }
@@ -16605,7 +16622,7 @@ var _addPersonMode = 'roster';
 <div id="zp-version-badge" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;background:#1f7a3d;color:#fff;font:700 10px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:0.12em;padding:3px 9px;border-radius:0 0 8px 8px;opacity:0.92;">NEW VERSION</div>
 <style>@media print{#zp-version-badge{display:none!important}}</style>
 <div id="prep-overlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483100;background:#fff;">
-  <iframe id="prep-frame" title="Prep Lists" style="border:0;width:100%;height:100%;display:block;background:#fff;"></iframe>
+  <iframe id="prep-frame" title="Prep Lists" allow="web-share; clipboard-write; fullscreen" style="border:0;width:100%;height:100%;display:block;background:#fff;"></iframe>
   <button type="button" onclick="closePrepLists()" aria-label="Home" style="position:absolute;left:16px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:#E31010;color:#fff;font-size:22px;line-height:1;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);">&#127968;</button>
 </div>
 <script>
