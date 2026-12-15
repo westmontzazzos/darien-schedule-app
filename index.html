@@ -15824,58 +15824,124 @@ function printSchedSection(range) {
     ['boh',      'Back of House',     [['Managers', MANAGERS],['Pizza', PIZZA],['Kitchen', KITCHEN],['Prep', PREP],['Bus', BUS],['Dish', DISH]]]
   ];
 
-  function buildSectionRows(sections) {
-    var rows = '';
+  // Same data the printout always used, now as plain rows: {bar:'Pizza'} or {name:'..', cells:['..',..]}.
+  function buildSectionData(sections) {
+    var rows = [];
     sections.forEach(function(sec){
       var secName = sec[0], secData = sec[1];
-      var secRows = '';
+      var secRows = [];
       schedSort(Object.entries(secData),'print').forEach(function(e){
         var name = e[0], days = e[1];
         var hasShift = daysToShow.some(function(di){ return days[di] && days[di] !== 'x' && days[di] !== 'X'; });
         if(!hasShift) return;
-        secRows += '<tr><td>'+name+'</td>' + daysToShow.map(function(di){
+        secRows.push({name: name, cells: daysToShow.map(function(di){
           var val = days[di];
-          if(!val || val === 'x' || val === 'X') return '<td style="color:#ccc;">-</td>';
+          if(!val || val === 'x' || val === 'X') return '-';
           var kind = (secName === 'Drivers') ? 'drv' : (/^(Servers|Bartenders|Hosts|Cashiers)$/.test(secName) ? 'foh' : 'boh');
-          return '<td>'+shiftText(kind, val, di)+'</td>';
-        }).join('') + '</tr>';
+          return shiftText(kind, val, di);
+        })});
       });
-      if(secRows) rows += '<tr><td colspan="'+(daysToShow.length+1)+'" style="background:#FFD700!important;background-color:#FFD700!important;color:#000!important;font-weight:700;padding:6px 10px;">'+secName+'</td></tr>' + secRows;
+      if(secRows.length) { rows.push({bar: secName}); secRows.forEach(function(r){ rows.push(r); }); }
     });
     return rows;
   }
 
   var weekLabel = document.getElementById('sched-week-label') ? document.getElementById('sched-week-label').textContent : '';
-  var title, bodyHtml;
-
+  var heads = daysToShow.map(function(di){ return {day: DAYS_FULL[di], date: FULL_DATES[di] || '', ev: WEEK_EVENTS[di] || ''}; });
+  var pagesData = [], title;
   if(view === 'all') {
     title = 'Full Schedule';
-    bodyHtml = GROUPS.map(function(g, idx){
-      var groupTitle = g[1], rows = buildSectionRows(g[2]);
-      if(!rows) return ''; // nothing scheduled in this group for the chosen range — skip it entirely
-      var pageBreak = idx > 0 ? 'page-break-before:always;' : '';
-      return '<div style="'+pageBreak+'">'
-        + '<h1>'+groupTitle+'</h1>'
-        + '<div style="color:#888;font-size:10px;margin-bottom:4px;">'+weekLabel+'</div>'
-        + '<table><thead>'+header+'</thead><tbody>'+rows+'</tbody></table>'
-        + '</div>';
-    }).join('');
+    GROUPS.forEach(function(g){
+      var rows = buildSectionData(g[2]);
+      if(rows.length) pagesData.push({title: g[1], rows: rows});   // nothing scheduled in this group for the chosen range: skipped
+    });
   } else {
     title = view === 'drivers' ? 'Drivers' : view === 'foh' ? 'Front of House' : view === 'cashiers' ? 'Cashiers' : 'Back of House';
     var group = GROUPS.filter(function(g){ return g[0] === view; })[0];
-    var rows = buildSectionRows(group[2]);
-    bodyHtml = '<h1>'+title+'</h1>'
-      + '<div style="color:#888;font-size:10px;margin-bottom:4px;">'+weekLabel+'</div>'
-      + '<table><thead>'+header+'</thead><tbody>'+rows+'</tbody></table>';
+    pagesData.push({title: title, rows: buildSectionData(group[2])});
   }
+  if(!pagesData.length) { alert('Nothing is scheduled to print for that choice.'); return; }
+  var blob = buildSchedulePDF(pagesData, heads, weekLabel);
+  var safe = String(title + '-' + weekLabel).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  deliverPDF(blob, 'Zazzos-Schedule-' + safe + '.pdf');
+}
 
-  var html = '<!DOCTYPE html><html><head><title>'+title+' Schedule</title>'
-    + '<style>*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}@media print{@page{size:landscape;margin:6mm;}button{display:none;}}body{font-family:Arial,sans-serif;font-size:9px;padding:8px;}h1{font-size:13px;color:#c8102e;margin:0 0 1px;}table{width:100%;border-collapse:collapse;margin-top:6px;}th,td{border:1px solid #ddd;padding:2px 4px;text-align:left;}th{background:#f5f5f5;}</style>'
-    + '</head><body>'
-    + bodyHtml
-    + '<\/body><\/html>';
-
-  zpPrintHtml(html, 400);
+// Schedule printout: hand-built PDF like the run sheets and payroll summary (no print dialog needed, so it
+// can't be broken by iPhone updates). Landscape letter. ONE page per group -- if a group has a lot of rows,
+// the rows get a little tighter so the whole group still lands on a single page.
+function buildSchedulePDF(pagesData, heads, weekLabel) {
+  var PW = 792, PH = 612, M = 20;
+  var pages = [];
+  function n(x){ return Math.round(x*100)/100; }
+  function Y(y){ return PH - y; }
+  function esc(s){ s=(s==null?'':String(s)).replace(/[–—]/g,'-'); var o=''; for(var i=0;i<s.length;i++){ var c=s.charCodeAt(i);
+    if(c===0x5C)o+='\\\\'; else if(c===0x28)o+='\\('; else if(c===0x29)o+='\\)'; else if(c>=32&&c<127)o+=s.charAt(i); else o+='?'; } return o; }
+  function rect(p,x,y,w,h,col){ pages[p]+=n(col[0])+' '+n(col[1])+' '+n(col[2])+' rg '+n(x)+' '+n(Y(y+h))+' '+n(w)+' '+n(h)+' re f\n'; }
+  function box(p,x,y,w,h,col){ pages[p]+='0.5 w '+n(col[0])+' '+n(col[1])+' '+n(col[2])+' RG '+n(x)+' '+n(Y(y+h))+' '+n(w)+' '+n(h)+' re S\n'; }
+  function text(p,x,y,str,size,bold,col){ col=col||[0,0,0];
+    pages[p]+='BT '+n(col[0])+' '+n(col[1])+' '+n(col[2])+' rg /'+(bold?'F2':'F1')+' '+n(size)+' Tf '+n(x)+' '+n(Y(y))+' Td ('+esc(str)+') Tj ET\n'; }
+  function tw(str,size,bold){ return String(str||'').length*size*(bold?0.56:0.5); }
+  function fit(str,size,maxW,bold){ var sz=size; while(sz>4.5 && tw(str,sz,bold)>maxW) sz-=0.25; return sz; }
+  var nameW = 120, colW = (PW - 2*M - nameW) / heads.length;
+  var headH = 30;
+  pagesData.forEach(function(pg, pi){
+    pages.push('');
+    var p = pi;
+    text(p, M, M+14, pg.title + ' Schedule', 15, true, [0.78,0.06,0.18]);
+    var wl = weekLabel || '';
+    text(p, PW-M-tw(wl,10,false), M+13, wl, 10, false, [0.4,0.4,0.4]);
+    var top = M + 24;
+    // column headings
+    rect(p, M, top, PW-2*M, headH, [0.96,0.96,0.96]);
+    box(p, M, top, nameW, headH, [0.8,0.8,0.8]);
+    text(p, M+4, top+18, 'Name', 9, true);
+    heads.forEach(function(h, i){
+      var x = M + nameW + i*colW;
+      box(p, x, top, colW, headH, [0.8,0.8,0.8]);
+      text(p, x+4, top+11, h.day, 9, true);
+      if(h.date) text(p, x+4, top+21, h.date, 7.5, false, [0.35,0.35,0.35]);
+      if(h.ev) text(p, x+4, top+29, String(h.ev), fit(String(h.ev), 6.5, colW-8, false), false, [0.78,0.06,0.18]);
+    });
+    // rows: as tall as is comfortable, tighter only if the group would not fit on one page
+    var y0 = top + headH, avail = PH - M - y0;
+    var rowH = Math.min(17, avail / pg.rows.length);
+    var fs = Math.max(5.5, Math.min(9.5, rowH * 0.58));
+    pg.rows.forEach(function(r, ri){
+      var y = y0 + ri*rowH;
+      if(r.bar !== undefined) {
+        rect(p, M, y, PW-2*M, rowH, [1,0.843,0]);
+        box(p, M, y, PW-2*M, rowH, [0.8,0.8,0.8]);
+        text(p, M+5, y + rowH*0.5 + fs*0.35, r.bar, fs+0.5, true);
+        return;
+      }
+      box(p, M, y, nameW, rowH, [0.85,0.85,0.85]);
+      text(p, M+4, y + rowH*0.5 + fs*0.35, r.name, fit(r.name, fs, nameW-8, false), false);
+      r.cells.forEach(function(c, i){
+        var x = M + nameW + i*colW;
+        box(p, x, y, colW, rowH, [0.85,0.85,0.85]);
+        var grey = (c === '-');
+        text(p, x+4, y + rowH*0.5 + fs*0.35, c, fit(c, fs, colW-8, false), false, grey ? [0.75,0.75,0.75] : [0,0,0]);
+      });
+    });
+  });
+  var objs = [];
+  function addObj(s){ objs.push(s); return objs.length; }
+  var fontN = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  var fontB = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  var contentIds = pages.map(function(c){ return addObj('<< /Length ' + c.length + ' >>\nstream\n' + c + 'endstream'); });
+  var pageIds = [], pagesId = objs.length + pages.length + 1;
+  contentIds.forEach(function(cid){
+    pageIds.push(addObj('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Contents ' + cid + ' 0 R /Resources << /Font << /F1 ' + fontN + ' 0 R /F2 ' + fontB + ' 0 R >> >> >>'));
+  });
+  var realPagesId = addObj('<< /Type /Pages /Kids [' + pageIds.map(function(i){return i+' 0 R';}).join(' ') + '] /Count ' + pageIds.length + ' >>');
+  var catId = addObj('<< /Type /Catalog /Pages ' + realPagesId + ' 0 R >>');
+  var pdf = '%PDF-1.4\n', offs = [];
+  objs.forEach(function(o,i){ offs.push(pdf.length); pdf += (i+1) + ' 0 obj\n' + o + '\nendobj\n'; });
+  var xs = pdf.length;
+  pdf += 'xref\n0 ' + (objs.length+1) + '\n0000000000 65535 f \n';
+  offs.forEach(function(o){ pdf += ('0000000000' + o).slice(-10) + ' 00000 n \n'; });
+  pdf += 'trailer\n<< /Size ' + (objs.length+1) + ' /Root ' + catId + ' 0 R >>\nstartxref\n' + xs + '\n%%EOF';
+  return new Blob([pdf], { type: 'application/pdf' });
 }
 </script>
 
