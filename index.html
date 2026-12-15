@@ -7869,8 +7869,6 @@ function zpPrintHtmlInner(html, delay) {
       + 'body.zp-printing #zp-print-overlay{position:static !important;display:block !important;background:#fff !important;height:auto !important;}'
       + 'body.zp-printing #zp-print-bar{display:none !important;}'
       + 'body.zp-printing #zp-print-scroll{overflow:visible !important;height:auto !important;}'
-      + 'body.zp-printing #zp-print-host{width:calc(var(--zp-w,100%) * var(--zp-zoom,1)) !important;height:calc(var(--zp-h,0px) * var(--zp-zoom,1)) !important;overflow:hidden !important;}'
-      + 'body.zp-printing #zp-print-fit{width:var(--zp-w,auto) !important;transform:scale(var(--zp-zoom,1)) !important;transform-origin:0 0 !important;}'
       + 'html.zp-printing-root,body.zp-printing{height:auto !important;overflow:visible !important;background:#fff !important;}}';
     document.head.appendChild(rs);
   }
@@ -7884,9 +7882,10 @@ function zpPrintHtmlInner(html, delay) {
     st.textContent = css;
   });
   var landscapeForm = /size\s*:\s*(?:letter\s+|a4\s+|legal\s+)?landscape/i.test(pageRules) || /@page[^{]*\{[^}]*landscape/i.test(html);
-  var pg = document.createElement('style'); pg.id = 'zp-page-style';
-  pg.textContent = '@page{size:letter ' + (landscapeForm ? 'landscape' : 'portrait') + ';margin:0.3in;}';
-  document.head.appendChild(pg);
+  if(pageRules) {
+    var pg = document.createElement('style'); pg.id = 'zp-page-style'; pg.textContent = pageRules;
+    document.head.appendChild(pg);
+  }
   var styles = '';
   d.head.querySelectorAll('style').forEach(function(st){ styles += '<style>' + st.textContent + '</style>'; });
   var ov = document.createElement('div');
@@ -7914,26 +7913,13 @@ function zpPrintHtmlInner(html, delay) {
   scroll.style.cssText = 'flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;';
   var host = document.createElement('div');
   host.id = 'zp-print-host';
-  var fit = document.createElement('div');
-  fit.id = 'zp-print-fit';
   var shadowHost = document.createElement('div');
-  fit.appendChild(shadowHost); host.appendChild(fit);
+  host.appendChild(shadowHost);
   scroll.appendChild(host);
   ov.appendChild(bar); ov.appendChild(scroll);
   document.body.appendChild(ov);
   var root = shadowHost.attachShadow({mode:'open'});
   root.innerHTML = styles + '<div class="zp-body">' + d.body.innerHTML + '</div>';
-  // EVERYTHING PRINTS ON ONE PAGE: measure the form at the printable width and shrink it if it is taller than the page.
-  try {
-    var aw = Math.round((landscapeForm ? 11 : 8.5) * 96 - 2 * 0.3 * 96), ah = Math.round((landscapeForm ? 8.5 : 11) * 96 - 2 * 0.3 * 96 - 10);
-    // measure the real thing at the printable width (same page, same fonts), then put the width back
-    shadowHost.style.width = aw + 'px';
-    var mh = Math.ceil(shadowHost.getBoundingClientRect().height) + 2;
-    shadowHost.style.width = '';
-    ov.style.setProperty('--zp-w', aw + 'px');
-    ov.style.setProperty('--zp-h', mh + 'px');
-    ov.style.setProperty('--zp-zoom', String(mh > ah ? Math.max(0.15, ah / mh).toFixed(4) : 1));
-  } catch(e) {}
   document.body.classList.add('zp-printing');
   document.documentElement.classList.add('zp-printing-root');
   function doPrint() { try { window.focus(); window.print(); } catch(e) {} }
@@ -7953,7 +7939,7 @@ function zpLoadScript(src) {
   });
 }
 function zpPreparePdf(html, btn, landscape) {
-  var FW = landscape ? 1056 : 800;
+  var FW = landscape ? 1008 : 768;   // printable width at true size (0.75pt per px, 18pt margins)
   var titleM = /<title>([^<]*)<\/title>/.exec(html);
   var name = ((titleM && titleM[1]) || 'Zazzos').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-') + '.pdf';
   var fr = null;
@@ -7968,7 +7954,7 @@ function zpPreparePdf(html, btn, landscape) {
     fr.setAttribute('aria-hidden', 'true');
     fr.style.cssText = 'position:fixed;top:0;left:-10000px;width:' + FW + 'px;height:1200px;border:0;background:#fff;';
     document.body.appendChild(fr);
-    var d = fr.contentDocument; d.open(); d.write(html); d.close();
+    var d = fr.contentDocument; d.open(); d.write(html.replace(/@media\s+print/gi, '@media all')); d.close();
     return new Promise(function(r){ setTimeout(r, 700); }).then(function(){
       return (d.fonts && d.fonts.ready) ? d.fonts.ready : null;
     }).then(function(){
@@ -7978,9 +7964,9 @@ function zpPreparePdf(html, btn, landscape) {
     var jsPDF = window.jspdf.jsPDF;
     var pdf = new jsPDF({unit: 'pt', format: 'letter', orientation: landscape ? 'landscape' : 'portrait'});
     var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 18;
-    // always ONE page: shrink to fit both ways, centered
+    // one page at true size; only shrinks if the page is taller than the sheet
     var iw = pw - m * 2, ih = ph - m * 2;
-    var scale = Math.min(iw / canvas.width, ih / canvas.height);
+    var scale = Math.min(iw / canvas.width, ih / canvas.height);   // = true size unless too tall
     var dw = canvas.width * scale, dh = canvas.height * scale;
     pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', m + (iw - dw) / 2, m, dw, dh);
     cleanup();
