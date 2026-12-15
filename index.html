@@ -7842,23 +7842,42 @@ function formPrintCSS() {
 function formPageHead(title) {
   return '<div class="page-head"><img src="'+ZA_LOGO+'"><div><div class="ph-title">'+title+'</div><div class="ph-sub">Zazzo&#39;s Pizza &amp; Catering &mdash; Darien</div></div></div>';
 }
-// Shared print path for every printout. One hidden frame, never two: the old frame is removed
-// before a new print starts. Printing from a new window is deliberately NOT used: in the
-// home-screen app that window has no way back and the app looks frozen. The frame is NOT removed
-// after printing: iPhone reports "print finished" before the preview has drawn, and removing it
-// then prints a blank page. It is simply replaced by the next print.
+// Shared print path for every printout. The form is shown full-screen in a visible preview with a
+// Print button and a Close button. Recent iPhone updates stopped printing from a hidden frame, so
+// the Print button calls print() on the visible frame straight from your tap (the one way iPhone
+// always allows). It also tries once on its own, like before. The preview stays until you tap
+// Close: iPhone reports "print finished" before the preview has drawn, so it is never removed
+// automatically. Printing from a new window is deliberately NOT used: in the home-screen app that
+// window has no way back and the app looks frozen.
+function closeZpPrint() {
+  try { var o = document.getElementById('zp-print-overlay'); if(o && o.parentNode) o.parentNode.removeChild(o); } catch(e) {}
+}
 function zpPrintHtml(html, delay) {
-  try { var old = document.getElementById('zp-print-frame'); if(old && old.parentNode) old.parentNode.removeChild(old); } catch(e) {}
+  closeZpPrint();
+  var ov = document.createElement('div');
+  ov.id = 'zp-print-overlay';
+  ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483200;background:#e9e8e5;display:flex;flex-direction:column;';
+  var bar = document.createElement('div');
+  bar.style.cssText = 'flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:#0c0c0c;border-bottom:3px solid #E31010;';
+  var btnCss = 'min-height:44px;padding:0 18px;border-radius:10px;font:700 16px -apple-system,Helvetica,Arial,sans-serif;';
+  var closeBtn = document.createElement('button');
+  closeBtn.type = 'button'; closeBtn.innerHTML = '&#8249; Close';
+  closeBtn.style.cssText = btnCss + 'border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;';
+  var printBtn = document.createElement('button');
+  printBtn.type = 'button'; printBtn.innerHTML = '&#128424; Print';
+  printBtn.style.cssText = btnCss + 'border:0;background:#E31010;color:#fff;';
+  bar.appendChild(closeBtn); bar.appendChild(printBtn);
   var iframe = document.createElement('iframe');
   iframe.id = 'zp-print-frame';
-  iframe.setAttribute('aria-hidden', 'true');
-  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
-  document.body.appendChild(iframe);
+  iframe.style.cssText = 'flex:1 1 auto;width:100%;border:0;background:#fff;';
+  ov.appendChild(bar); ov.appendChild(iframe);
+  document.body.appendChild(ov);
   var doc = iframe.contentDocument;
   doc.open(); doc.write(html); doc.close();
-  setTimeout(function(){
-    try { var cw = iframe.contentWindow; cw.focus(); cw.print(); } catch(e) {}
-  }, delay || 400);
+  function doPrint() { try { var cw = iframe.contentWindow; cw.focus(); cw.print(); } catch(e) {} }
+  closeBtn.onclick = closeZpPrint;
+  printBtn.onclick = doPrint;
+  setTimeout(doPrint, delay || 400);
 }
 
 function printFormHTML(docTitle, bodyHtml) {
@@ -8645,6 +8664,16 @@ async function saveDrawerEdit() {
 // and never part of any total.
 function printEverythingToday() {
   var businessDate = getBusinessDate();
+  // iPhone only allows printing right after a tap. Waiting for a network fetch first uses that
+  // moment up and the button silently does nothing -- so print from the counts this screen has
+  // already loaded, and only fetch (the old way) when nothing is loaded yet.
+  var cached = [];
+  ['Cashier','Bar','Safe'].forEach(function(n){ (_drawerHomeData[n] || []).forEach(function(r){ cached.push(r); }); });
+  if(cached.length && cached.every(function(r){ return r.count_date === businessDate; })) {
+    cached.sort(function(a,b){ return new Date(a.counted_at) - new Date(b.counted_at); });
+    printFormHTML('Drawer Counts ' + businessDate, buildDrawerReportHTML(businessDate, cached));
+    return;
+  }
   fetch(SUPABASE_URL + '/rest/v1/darien_drawer_counts?count_date=eq.' + businessDate + '&order=register.asc,counted_at.asc', {
     headers: {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}
   }).then(function(r){ return r.json(); }).then(function(rows){
