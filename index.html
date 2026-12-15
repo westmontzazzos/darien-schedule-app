@@ -7869,6 +7869,8 @@ function zpPrintHtmlInner(html, delay) {
       + 'body.zp-printing #zp-print-overlay{position:static !important;display:block !important;background:#fff !important;height:auto !important;}'
       + 'body.zp-printing #zp-print-bar{display:none !important;}'
       + 'body.zp-printing #zp-print-scroll{overflow:visible !important;height:auto !important;}'
+      + 'body.zp-printing #zp-print-host{width:calc(var(--zp-w,100%) * var(--zp-zoom,1)) !important;height:calc(var(--zp-h,0px) * var(--zp-zoom,1)) !important;overflow:hidden !important;}'
+      + 'body.zp-printing #zp-print-fit{width:var(--zp-w,auto) !important;transform:scale(var(--zp-zoom,1)) !important;transform-origin:0 0 !important;}'
       + 'html.zp-printing-root,body.zp-printing{height:auto !important;overflow:visible !important;background:#fff !important;}}';
     document.head.appendChild(rs);
   }
@@ -7881,10 +7883,10 @@ function zpPrintHtmlInner(html, delay) {
     css = css.replace(/(^|[,{}\s])(html|body)(?=[\s,{.:#\[])/g, '$1.zp-body');
     st.textContent = css;
   });
-  if(pageRules) {
-    var pg = document.createElement('style'); pg.id = 'zp-page-style'; pg.textContent = pageRules;
-    document.head.appendChild(pg);
-  }
+  var landscapeForm = /size\s*:\s*(?:letter\s+|a4\s+|legal\s+)?landscape/i.test(pageRules) || /@page[^{]*\{[^}]*landscape/i.test(html);
+  var pg = document.createElement('style'); pg.id = 'zp-page-style';
+  pg.textContent = '@page{size:letter ' + (landscapeForm ? 'landscape' : 'portrait') + ';margin:0.3in;}';
+  document.head.appendChild(pg);
   var styles = '';
   d.head.querySelectorAll('style').forEach(function(st){ styles += '<style>' + st.textContent + '</style>'; });
   var ov = document.createElement('div');
@@ -7912,17 +7914,32 @@ function zpPrintHtmlInner(html, delay) {
   scroll.style.cssText = 'flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;';
   var host = document.createElement('div');
   host.id = 'zp-print-host';
+  var fit = document.createElement('div');
+  fit.id = 'zp-print-fit';
+  var shadowHost = document.createElement('div');
+  fit.appendChild(shadowHost); host.appendChild(fit);
   scroll.appendChild(host);
   ov.appendChild(bar); ov.appendChild(scroll);
   document.body.appendChild(ov);
-  var root = host.attachShadow({mode:'open'});
+  var root = shadowHost.attachShadow({mode:'open'});
   root.innerHTML = styles + '<div class="zp-body">' + d.body.innerHTML + '</div>';
+  // EVERYTHING PRINTS ON ONE PAGE: measure the form at the printable width and shrink it if it is taller than the page.
+  try {
+    var aw = Math.round((landscapeForm ? 11 : 8.5) * 96 - 2 * 0.3 * 96), ah = Math.round((landscapeForm ? 8.5 : 11) * 96 - 2 * 0.3 * 96 - 10);
+    // measure the real thing at the printable width (same page, same fonts), then put the width back
+    shadowHost.style.width = aw + 'px';
+    var mh = Math.ceil(shadowHost.getBoundingClientRect().height) + 2;
+    shadowHost.style.width = '';
+    ov.style.setProperty('--zp-w', aw + 'px');
+    ov.style.setProperty('--zp-h', mh + 'px');
+    ov.style.setProperty('--zp-zoom', String(mh > ah ? Math.max(0.15, ah / mh).toFixed(4) : 1));
+  } catch(e) {}
   document.body.classList.add('zp-printing');
   document.documentElement.classList.add('zp-printing-root');
   function doPrint() { try { window.focus(); window.print(); } catch(e) {} }
   closeBtn.onclick = function(){ closeZpPrint(); document.documentElement.classList.remove('zp-printing-root'); };
   printBtn.onclick = doPrint;
-  zpPreparePdf(html, pdfBtn, /size\s*:\s*(?:letter\s+|a4\s+|legal\s+)?landscape/i.test(pageRules) || /@page[^{]*\{[^}]*landscape/i.test(html));
+  zpPreparePdf(html, pdfBtn, landscapeForm);
   setTimeout(doPrint, delay || 400);
 }
 
@@ -7961,17 +7978,11 @@ function zpPreparePdf(html, btn, landscape) {
     var jsPDF = window.jspdf.jsPDF;
     var pdf = new jsPDF({unit: 'pt', format: 'letter', orientation: landscape ? 'landscape' : 'portrait'});
     var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 18;
-    var iw = pw - m * 2, scale = iw / canvas.width, pageH = Math.floor((ph - m * 2) / scale);
-    var y = 0, first = true;
-    while(y < canvas.height) {
-      var h = Math.min(pageH, canvas.height - y);
-      var part = document.createElement('canvas'); part.width = canvas.width; part.height = h;
-      var ctx = part.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
-      ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-      if(!first) pdf.addPage();
-      pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', m, m, iw, h * scale);
-      first = false; y += h;
-    }
+    // always ONE page: shrink to fit both ways, centered
+    var iw = pw - m * 2, ih = ph - m * 2;
+    var scale = Math.min(iw / canvas.width, ih / canvas.height);
+    var dw = canvas.width * scale, dh = canvas.height * scale;
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', m + (iw - dw) / 2, m, dw, dh);
     cleanup();
     var blob = pdf.output('blob');
     var file = new File([blob], name, {type: 'application/pdf'});
