@@ -7922,7 +7922,7 @@ function zpPrintHtmlInner(html, delay) {
   function doPrint() { try { window.focus(); window.print(); } catch(e) {} }
   closeBtn.onclick = function(){ closeZpPrint(); document.documentElement.classList.remove('zp-printing-root'); };
   printBtn.onclick = doPrint;
-  zpPreparePdf(html, pdfBtn);
+  zpPreparePdf(html, pdfBtn, /size\s*:\s*(?:letter\s+|a4\s+|legal\s+)?landscape/i.test(pageRules) || /@page[^{]*\{[^}]*landscape/i.test(html));
   setTimeout(doPrint, delay || 400);
 }
 
@@ -7935,7 +7935,8 @@ function zpLoadScript(src) {
     document.head.appendChild(sc);
   });
 }
-function zpPreparePdf(html, btn) {
+function zpPreparePdf(html, btn, landscape) {
+  var FW = landscape ? 1056 : 800;
   var titleM = /<title>([^<]*)<\/title>/.exec(html);
   var name = ((titleM && titleM[1]) || 'Zazzos').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-') + '.pdf';
   var fr = null;
@@ -7948,17 +7949,17 @@ function zpPreparePdf(html, btn) {
   }).then(function(){
     fr = document.createElement('iframe');
     fr.setAttribute('aria-hidden', 'true');
-    fr.style.cssText = 'position:fixed;top:0;left:-10000px;width:800px;height:1200px;border:0;background:#fff;';
+    fr.style.cssText = 'position:fixed;top:0;left:-10000px;width:' + FW + 'px;height:1200px;border:0;background:#fff;';
     document.body.appendChild(fr);
     var d = fr.contentDocument; d.open(); d.write(html); d.close();
     return new Promise(function(r){ setTimeout(r, 700); }).then(function(){
       return (d.fonts && d.fonts.ready) ? d.fonts.ready : null;
     }).then(function(){
-      return window.html2canvas(d.body, {scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: 800, width: 800, height: Math.ceil(d.body.offsetHeight) + 4});
+      return window.html2canvas(d.body, {scale: 2, backgroundColor: '#ffffff', useCORS: true, windowWidth: FW, width: FW, height: Math.ceil(d.body.offsetHeight) + 4});
     });
   }).then(function(canvas){
     var jsPDF = window.jspdf.jsPDF;
-    var pdf = new jsPDF({unit: 'pt', format: 'letter'});
+    var pdf = new jsPDF({unit: 'pt', format: 'letter', orientation: landscape ? 'landscape' : 'portrait'});
     var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 18;
     var iw = pw - m * 2, scale = iw / canvas.width, pageH = Math.floor((ph - m * 2) / scale);
     var y = 0, first = true;
