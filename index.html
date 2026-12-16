@@ -4922,7 +4922,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div style="text-align:center;margin-bottom:14px;">
       <div style="font-family:'Libre Baskerville',Georgia,serif;font-size:40px;font-weight:700;color:#C8102E;line-height:1;touch-action:manipulation;">Z<span style="cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:inline-block;padding:14px 8px;margin:-14px -8px;">a</span>zzo's</div>
       <div id="home-westmont-tap" onclick="tapWestmontSecret()" style="font-family:Georgia,'Playfair Display',serif;font-size:24px;color:#222;margin-top:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;">Darien</div>
-      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v4.6</div>
+      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v4.7</div>
     </div>
     <div id="home-tile-grid" class="Home-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:11px;">
       <div class="TCard" onclick="gatedTileClick(function(){_schedShowingCalendar=true;showTab('schedule',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="30" height="27" rx="4" fill="#fff"/><path d="M5 16h30" /><rect x="5" y="8" width="30" height="8" rx="4" fill="#C8102E" stroke="#C8102E"/><path d="M12 4v7M28 4v7"/><g fill="#222" stroke="none"><circle cx="12" cy="22" r="1.7"/><circle cx="20" cy="22" r="1.7"/><circle cx="28" cy="22" r="1.7"/><circle cx="12" cy="29" r="1.7"/><circle cx="20" cy="29" r="1.7"/><circle cx="28" cy="29" r="1.7" fill="#C8102E"/></g></svg></span><span class="TCard-title">Calendar</span><span class="TCard-sub">Schedules &amp; run sheets</span></div>
@@ -4930,7 +4930,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="TCard" onclick="gatedTileClick(function(){showTab('drawer',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="4" width="20" height="10" rx="2" fill="#fff"/><path d="M14 9h12" stroke="#2E7D4F" stroke-width="2.5"/><path d="M8 14h24l3 8H5z" fill="#fff"/><rect x="5" y="22" width="30" height="12" rx="2" fill="#C8102E" stroke="#C8102E"/><rect x="12" y="26" width="16" height="4" rx="1" fill="#fff" stroke="#fff"/><g fill="#222" stroke="none"><circle cx="14" cy="18" r="1.2"/><circle cx="20" cy="18" r="1.2"/><circle cx="26" cy="18" r="1.2"/></g></svg></span><span class="TCard-title">Drawer Count</span><span class="TCard-sub">Register counts by shift</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){showTab('forms',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="24" height="30" rx="3" fill="#fff"/><rect x="14" y="3" width="12" height="7" rx="2" fill="#C8102E" stroke="#C8102E"/><path d="M13 17h14M13 22h14M13 27h8"/></svg></span><span class="TCard-title">Forms</span><span class="TCard-sub">Print forms</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){openPrepLists();})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h24v10a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#fff"/><path d="M6 14h28" /><rect x="6" y="14" width="28" height="4" rx="2" fill="#C8102E" stroke="#C8102E"/><path d="M8 22H4M32 22h4"/><path d="M15 9c-2-2 2-3 0-6M21 9c-2-2 2-3 0-6M27 9c-2-2 2-3 0-6" stroke="#888"/></svg></span><span class="TCard-title">Prep Lists</span><span class="TCard-sub">Daily prep checklist</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){openCatering();})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="14" width="28" height="20" rx="3" fill="#fff"/><path d="M14 14v-3a6 6 0 0 1 12 0v3"/><path d="M6 22h28"/><rect x="17" y="19" width="6" height="6" rx="1.5" fill="#C8102E" stroke="#C8102E"/></svg></span><span class="TCard-title">Catering</span><span class="TCard-sub">Catering orders</span></div>
+      <div class="TCard" id="catering-tile" style="display:none" onclick="gatedTileClick(function(){openCatering();})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="14" width="28" height="20" rx="3" fill="#fff"/><path d="M14 14v-3a6 6 0 0 1 12 0v3"/><path d="M6 22h28"/><rect x="17" y="19" width="6" height="6" rx="1.5" fill="#C8102E" stroke="#C8102E"/></svg></span><span class="TCard-title">Catering</span><span class="TCard-sub">Catering orders</span></div>
       <div class="TCard" id="admin-home-tile" style="display:none;" onclick="gatedTileClick(function(){showTab('admin',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="17" width="24" height="18" rx="3" fill="#C8102E" stroke="#C8102E"/><path d="M13 17v-5a7 7 0 0 1 14 0v5"/><circle cx="20" cy="26" r="2.6" fill="#fff" stroke="#fff"/><path d="M20 28v3" stroke="#fff"/></svg></span><span class="TCard-title">Admin</span><span class="TCard-sub">Owners only</span></div>
     </div>
   </div>
@@ -16506,6 +16506,7 @@ function refreshAdminVisibility() {
   var on = isAdminUser();
   var b = document.getElementById('admin-nav-btn'); if(b) b.style.display = on ? '' : 'none';
   var t = document.getElementById('admin-home-tile'); if(t) t.style.display = on ? '' : 'none';
+  var ct = document.getElementById('catering-tile'); if(ct) ct.style.display = canSeeCatering() ? '' : 'none';
   if(!on && typeof currentTab !== 'undefined' && currentTab === 'admin') { showTab('runsheets', document.querySelector('.nav-btn')); }
 }
 
@@ -16639,9 +16640,65 @@ function _hideEmbed(){
 function openPrepLists(){
   _openEmbed('https://zazzos-prep-lists.netlify.app/?app=darien&user='+encodeURIComponent(localStorage.getItem('zp_user_name')||''));
 }
-function openCatering(){
-  _openEmbed('https://zazzos-catering.netlify.app/?app=darien');
+/* ---- Catering: only Ely and Mike see it here, and it needs their catering login once per phone ---- */
+var CAT_ORIGIN='https://zazzos-catering.netlify.app';
+var CAT_WHO=['ely','mike'];
+function canSeeCatering(){var n=String(localStorage.getItem('zp_user_name')||'').trim().toLowerCase().split(/\s+/)[0];return CAT_WHO.indexOf(n)>-1;}
+function _catGet(){try{return JSON.parse(localStorage.getItem('zp_cat_session')||'null');}catch(e){return null;}}
+function _catPut(s){try{if(s)localStorage.setItem('zp_cat_session',JSON.stringify(s));else localStorage.removeItem('zp_cat_session');}catch(e){}}
+function _catSave(d){var s={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600)};_catPut(s);return s;}
+async function _catAuth(body,grant){
+  var r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)return null;return _catSave(await r.json());
 }
+var _catBusy=null;
+async function catFreshSession(){
+  var s=_catGet();if(!s)return null;
+  if(s.expires_at-Math.floor(Date.now()/1000)>300)return s;
+  if(!_catBusy)_catBusy=_catAuth({refresh_token:s.refresh_token},'refresh_token').then(function(n){_catBusy=null;if(!n)_catPut(null);return n;});
+  return _catBusy;
+}
+function _catLoginModal(){
+  return new Promise(function(done){
+    var m=document.createElement('div');
+    m.style.cssText='position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;';
+    m.innerHTML='<div style="background:#fff;border-radius:16px;width:100%;max-width:360px;padding:20px;border-top:6px solid #E31010;font-family:\'DM Sans\',sans-serif;">'
+      +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:26px;letter-spacing:.05em;text-align:center;margin-bottom:12px;">Catering sign in</div>'
+      +'<label style="display:block;font-weight:600;font-size:14px;margin-bottom:10px;">Username<input id="cat-u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="@name" style="display:block;width:100%;box-sizing:border-box;min-height:46px;font-size:16px;margin-top:6px;border:1px solid #ddd;border-radius:10px;padding:0 12px;"></label>'
+      +'<label style="display:block;font-weight:600;font-size:14px;">Password<input id="cat-p" type="password" autocomplete="current-password" style="display:block;width:100%;box-sizing:border-box;min-height:46px;font-size:16px;margin-top:6px;border:1px solid #ddd;border-radius:10px;padding:0 12px;"></label>'
+      +'<div id="cat-e" style="color:#E31010;font-weight:600;min-height:1.3em;margin:8px 0;"></div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><button type="button" id="cat-x" style="min-height:46px;border:1px solid #ddd;background:#fff;border-radius:10px;font-weight:700;">Cancel</button><button type="button" id="cat-go" style="min-height:46px;border:0;background:#E31010;color:#fff;border-radius:10px;font-weight:700;">Sign in</button></div></div>';
+    document.body.appendChild(m);
+    var u=m.querySelector('#cat-u'),p=m.querySelector('#cat-p'),e=m.querySelector('#cat-e');
+    setTimeout(function(){u.focus();},50);
+    function close(v){m.remove();done(v);}
+    m.querySelector('#cat-x').onclick=function(){close(null);};
+    async function go(){
+      var un=String(u.value||'').trim().replace(/^@/,'').toLowerCase(),pw=p.value||'';
+      if(!un||!pw){e.textContent='Type your username and password.';return;}
+      e.textContent='';var s=await _catAuth({email:un+'@zazzos.local',password:pw},'password');
+      if(!s){e.textContent='Wrong username or password.';return;}
+      close(s);
+    }
+    m.querySelector('#cat-go').onclick=go;
+    p.addEventListener('keydown',function(ev){if(ev.key==='Enter')go();});
+  });
+}
+async function openCatering(){
+  if(!canSeeCatering())return;
+  var s=await catFreshSession();
+  if(!s)s=await _catLoginModal();
+  if(!s)return;
+  _openEmbed(CAT_ORIGIN+'/?app=darien');
+}
+try{var _ct=document.getElementById('catering-tile');if(_ct)_ct.style.display=canSeeCatering()?'':'none';}catch(e){}
+/* The catering app inside the frame asks for the sign-in; hand it a fresh one */
+window.addEventListener('message',async function(e){
+  var f=document.getElementById('prep-frame');
+  if(!f||e.source!==f.contentWindow||e.origin!==CAT_ORIGIN||!e.data||e.data.zpNeedSession!==1)return;
+  var s=await catFreshSession();
+  if(s)try{f.contentWindow.postMessage({zpSession:{access_token:s.access_token,refresh_token:s.refresh_token}},CAT_ORIGIN);}catch(x){}
+});
 /* The tools have their own Back button (top right): one step back inside the tool, or out to the Darien home */
 window.addEventListener('message',function(e){
   var f=document.getElementById('prep-frame');
