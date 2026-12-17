@@ -4930,6 +4930,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="TCard" onclick="gatedTileClick(function(){showTab('drawer',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="4" width="20" height="10" rx="2" fill="#fff"/><path d="M14 9h12" stroke="#2E7D4F" stroke-width="2.5"/><path d="M8 14h24l3 8H5z" fill="#fff"/><rect x="5" y="22" width="30" height="12" rx="2" fill="#C8102E" stroke="#C8102E"/><rect x="12" y="26" width="16" height="4" rx="1" fill="#fff" stroke="#fff"/><g fill="#222" stroke="none"><circle cx="14" cy="18" r="1.2"/><circle cx="20" cy="18" r="1.2"/><circle cx="26" cy="18" r="1.2"/></g></svg></span><span class="TCard-title">Drawer Count</span><span class="TCard-sub">Register counts by shift</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){showTab('forms',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="24" height="30" rx="3" fill="#fff"/><rect x="14" y="3" width="12" height="7" rx="2" fill="#C8102E" stroke="#C8102E"/><path d="M13 17h14M13 22h14M13 27h8"/></svg></span><span class="TCard-title">Forms</span><span class="TCard-sub">Print forms</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){openPrepLists();})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h24v10a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#fff"/><path d="M6 14h28" /><rect x="6" y="14" width="28" height="4" rx="2" fill="#C8102E" stroke="#C8102E"/><path d="M8 22H4M32 22h4"/><path d="M15 9c-2-2 2-3 0-6M21 9c-2-2 2-3 0-6M27 9c-2-2 2-3 0-6" stroke="#888"/></svg></span><span class="TCard-title">Prep Lists</span><span class="TCard-sub">Daily prep checklist</span></div>
+      <div class="TCard" id="inventory-tile" style="display:none" onclick="gatedTileClick(function(){openInventory();})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l14-8 14 8v16l-14 8-14-8z" fill="#fff"/><path d="M6 14l14 8 14-8M20 22v16" /><path d="M13 10l14 8" stroke="#C8102E"/></svg></span><span class="TCard-title">Inventory</span><span class="TCard-sub">Counts &amp; orders</span></div>
       <div class="TCard" id="catering-tile" style="display:none" onclick="gatedTileClick(function(){openCatering();})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="14" width="28" height="20" rx="3" fill="#fff"/><path d="M14 14v-3a6 6 0 0 1 12 0v3"/><path d="M6 22h28"/><rect x="17" y="19" width="6" height="6" rx="1.5" fill="#C8102E" stroke="#C8102E"/></svg></span><span class="TCard-title">Catering</span><span class="TCard-sub">Catering orders</span></div>
       <div class="TCard" id="admin-home-tile" style="display:none;" onclick="gatedTileClick(function(){showTab('admin',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="17" width="24" height="18" rx="3" fill="#C8102E" stroke="#C8102E"/><path d="M13 17v-5a7 7 0 0 1 14 0v5"/><circle cx="20" cy="26" r="2.6" fill="#fff" stroke="#fff"/><path d="M20 28v3" stroke="#fff"/></svg></span><span class="TCard-title">Admin</span><span class="TCard-sub">Owners only</span></div>
     </div>
@@ -16507,6 +16508,7 @@ function refreshAdminVisibility() {
   var b = document.getElementById('admin-nav-btn'); if(b) b.style.display = on ? '' : 'none';
   var t = document.getElementById('admin-home-tile'); if(t) t.style.display = on ? '' : 'none';
   var ct = document.getElementById('catering-tile'); if(ct) ct.style.display = canSeeCatering() ? '' : 'none';
+  var it = document.getElementById('inventory-tile'); if(it) it.style.display = canSeeInventory() ? '' : 'none';
   if(!on && typeof currentTab !== 'undefined' && currentTab === 'admin') { showTab('runsheets', document.querySelector('.nav-btn')); }
 }
 
@@ -16640,6 +16642,14 @@ function _hideEmbed(){
 function openPrepLists(){
   _openEmbed('https://zazzos-prep-lists.netlify.app/?app=darien&user='+encodeURIComponent(localStorage.getItem('zp_user_name')||''));
 }
+/* ---- Inventory: the Darien store inventory app, opened inside the frame. It is the live app, so anything changed there shows here. ---- */
+var INV_WHO=['ely','dom','dominic','mike','jeremy','brett'];
+function canSeeInventory(){var n=String(localStorage.getItem('zp_user_name')||'').trim().toLowerCase().split(/\s+/)[0];return INV_WHO.indexOf(n)>-1;}
+function openInventory(){
+  if(!canSeeInventory())return;
+  _openEmbed('https://westmont-inventory.netlify.app/?app=darien&user='+encodeURIComponent(localStorage.getItem('zp_user_name')||''));
+}
+try{var _it=document.getElementById('inventory-tile');if(_it)_it.style.display=canSeeInventory()?'':'none';}catch(e){}
 /* ---- Catering: only Ely and Mike see it here, and it needs their catering login once per phone ---- */
 var CAT_ORIGIN='https://zazzos-catering.netlify.app';
 var CAT_WHO=['ely','mike'];
