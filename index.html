@@ -4922,7 +4922,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div style="text-align:center;margin-bottom:14px;">
       <div style="font-family:'Libre Baskerville',Georgia,serif;font-size:40px;font-weight:700;color:#C8102E;line-height:1;touch-action:manipulation;">Z<span style="cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:inline-block;padding:14px 8px;margin:-14px -8px;">a</span>zzo's</div>
       <div id="home-westmont-tap" onclick="tapWestmontSecret()" style="font-family:Georgia,'Playfair Display',serif;font-size:24px;color:#222;margin-top:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;">Darien</div>
-      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v4.9</div>
+      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v5.0</div>
     </div>
     <div id="home-tile-grid" class="Home-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:11px;">
       <div class="TCard" onclick="gatedTileClick(function(){_schedShowingCalendar=true;showTab('schedule',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="30" height="27" rx="4" fill="#fff"/><path d="M5 16h30" /><rect x="5" y="8" width="30" height="8" rx="4" fill="#C8102E" stroke="#C8102E"/><path d="M12 4v7M28 4v7"/><g fill="#222" stroke="none"><circle cx="12" cy="22" r="1.7"/><circle cx="20" cy="22" r="1.7"/><circle cx="28" cy="22" r="1.7"/><circle cx="12" cy="29" r="1.7"/><circle cx="20" cy="29" r="1.7"/><circle cx="28" cy="29" r="1.7" fill="#C8102E"/></g></svg></span><span class="TCard-title">Calendar</span><span class="TCard-sub">Schedules &amp; run sheets</span></div>
@@ -10756,7 +10756,7 @@ function saveAddRole() {
     requests.push(fetch(SUPABASE_URL + '/rest/v1/darien_roster_rates?on_conflict=original_name', {
       method: 'POST',
       headers: {'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Prefer':'resolution=merge-duplicates,return=minimal'},
-      body: JSON.stringify([{original_name: _addRoleTarget.origName, role_rates_json: JSON.stringify(roleRates), updated_by: getCurrentUser(), updated_at: new Date().toISOString()}])
+      body: JSON.stringify([{original_name: _addRoleTarget.origName, rate: Object.values(roleRates)[0], role_rates_json: JSON.stringify(roleRates), updated_by: getCurrentUser(), updated_at: new Date().toISOString()}])
     }));
   }
   Promise.all(requests).then(function(responses){
@@ -11364,7 +11364,7 @@ function renderPrivate() {
     var rateMap = {}, salaryMap = {};
     CUSTOM_ROSTER_RATES.forEach(function(r){
       if(r.annual_salary != null) salaryMap[r.original_name] = r.annual_salary;
-      else if(r.rate != null) rateMap[r.original_name] = r.rate;
+      else if(r.rate != null && !r.role_rates_json) rateMap[r.original_name] = r.rate;
     });
     HLY.forEach(function(e){ if(rateMap[e._origName] != null) e.r = rateMap[e._origName]; });
     SAL.forEach(function(e){ if(salaryMap[e._origName] != null) e.s = salaryMap[e._origName]; });
@@ -11373,7 +11373,7 @@ function renderPrivate() {
   // before wage math so custom rates actually take effect in payroll.
   if(typeof CUSTOM_ROSTER_RATES !== 'undefined' && CUSTOM_ROSTER_RATES.length) {
     var rateMap = {};
-    CUSTOM_ROSTER_RATES.forEach(function(r){ rateMap[r.original_name] = r.rate; });
+    CUSTOM_ROSTER_RATES.forEach(function(r){ if(!r.role_rates_json) rateMap[r.original_name] = r.rate; });
     HLY.forEach(function(e){ if(rateMap[e._origName] != null) e.r = rateMap[e._origName]; });
   }
   FULL_ROSTER_NAMES = HLY.map(function(e){ return {n: e.n, role: e.role, origName: e._origName, rate: e.r, salaried:false}; })
@@ -11945,7 +11945,7 @@ function syncRatesFromRoster() {
     var flatRates = {}, salaryOv = {};
     ((typeof CUSTOM_ROSTER_RATES !== 'undefined' && CUSTOM_ROSTER_RATES) ? CUSTOM_ROSTER_RATES : []).forEach(function(r){
       if(r.annual_salary != null) salaryOv[r.original_name] = r.annual_salary;
-      else if(r.rate != null) flatRates[r.original_name] = r.rate;
+      else if(r.rate != null && !r.role_rates_json) flatRates[r.original_name] = r.rate;
     });
     var names = {};
     Object.keys(DEFAULT_ROSTER).forEach(function(n){ names[n] = true; });
