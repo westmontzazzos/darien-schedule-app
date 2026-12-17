@@ -4922,7 +4922,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div style="text-align:center;margin-bottom:14px;">
       <div style="font-family:'Libre Baskerville',Georgia,serif;font-size:40px;font-weight:700;color:#C8102E;line-height:1;touch-action:manipulation;">Z<span style="cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:inline-block;padding:14px 8px;margin:-14px -8px;">a</span>zzo's</div>
       <div id="home-westmont-tap" onclick="tapWestmontSecret()" style="font-family:Georgia,'Playfair Display',serif;font-size:24px;color:#222;margin-top:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;">Darien</div>
-      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v4.8</div>
+      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v4.9</div>
     </div>
     <div id="home-tile-grid" class="Home-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:11px;">
       <div class="TCard" onclick="gatedTileClick(function(){_schedShowingCalendar=true;showTab('schedule',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="30" height="27" rx="4" fill="#fff"/><path d="M5 16h30" /><rect x="5" y="8" width="30" height="8" rx="4" fill="#C8102E" stroke="#C8102E"/><path d="M12 4v7M28 4v7"/><g fill="#222" stroke="none"><circle cx="12" cy="22" r="1.7"/><circle cx="20" cy="22" r="1.7"/><circle cx="28" cy="22" r="1.7"/><circle cx="12" cy="29" r="1.7"/><circle cx="20" cy="29" r="1.7"/><circle cx="28" cy="29" r="1.7" fill="#C8102E"/></g></svg></span><span class="TCard-title">Calendar</span><span class="TCard-sub">Schedules &amp; run sheets</span></div>
@@ -16702,6 +16702,13 @@ async function openCatering(){
   _openEmbed(CAT_ORIGIN+'/?app=darien');
 }
 try{var _ct=document.getElementById('catering-tile');if(_ct)_ct.style.display=canSeeCatering()?'':'none';}catch(e){}
+/* Inventory inside the frame: keep its saved counts here, so closing the app never loses an unfinished order */
+window.addEventListener('message',function(e){
+  var f=document.getElementById('prep-frame');
+  if(!f||e.source!==f.contentWindow||e.origin!=='https://westmont-inventory.netlify.app'||!e.data)return;
+  if(e.data.zpInvGet===1){var m={};try{m=JSON.parse(localStorage.getItem('zp_inv_mirror')||'{}')||{};}catch(x){}try{f.contentWindow.postMessage({zpInvState:m},e.origin);}catch(x){}}
+  else if(e.data.zpInvMirror&&typeof e.data.zpInvMirror==='object'){try{localStorage.setItem('zp_inv_mirror',JSON.stringify(e.data.zpInvMirror));}catch(x){}}
+});
 /* The catering app inside the frame asks for the sign-in; hand it a fresh one */
 window.addEventListener('message',async function(e){
   var f=document.getElementById('prep-frame');
