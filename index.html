@@ -4922,7 +4922,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div style="text-align:center;margin-bottom:14px;">
       <div style="font-family:'Libre Baskerville',Georgia,serif;font-size:40px;font-weight:700;color:#C8102E;line-height:1;touch-action:manipulation;">Z<span style="cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:inline-block;padding:14px 8px;margin:-14px -8px;">a</span>zzo's</div>
       <div id="home-westmont-tap" onclick="tapWestmontSecret()" style="font-family:Georgia,'Playfair Display',serif;font-size:24px;color:#222;margin-top:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;">Darien</div>
-      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v5.0</div>
+      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v5.1</div>
     </div>
     <div id="home-tile-grid" class="Home-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:11px;">
       <div class="TCard" onclick="gatedTileClick(function(){_schedShowingCalendar=true;showTab('schedule',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="30" height="27" rx="4" fill="#fff"/><path d="M5 16h30" /><rect x="5" y="8" width="30" height="8" rx="4" fill="#C8102E" stroke="#C8102E"/><path d="M12 4v7M28 4v7"/><g fill="#222" stroke="none"><circle cx="12" cy="22" r="1.7"/><circle cx="20" cy="22" r="1.7"/><circle cx="28" cy="22" r="1.7"/><circle cx="12" cy="29" r="1.7"/><circle cx="20" cy="29" r="1.7"/><circle cx="28" cy="29" r="1.7" fill="#C8102E"/></g></svg></span><span class="TCard-title">Calendar</span><span class="TCard-sub">Schedules &amp; run sheets</span></div>
@@ -16624,8 +16624,8 @@ var _addPersonMode = 'roster';
 </div>
 <div id="zp-version-badge" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;background:#1f7a3d;color:#fff;font:700 10px/1 -apple-system,Helvetica,Arial,sans-serif;letter-spacing:0.12em;padding:3px 9px;border-radius:0 0 8px 8px;opacity:0.92;">NEW VERSION</div>
 <style>@media print{#zp-version-badge{display:none!important}}</style>
-<div id="prep-overlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483100;background:#111;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);">
-  <iframe id="prep-frame" title="Prep Lists" allow="web-share; clipboard-write; fullscreen" style="border:0;width:100%;height:100%;display:block;background:#fff;"></iframe>
+<div id="prep-overlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483100;background:#111;">
+  <iframe id="prep-frame" title="Prep Lists" allow="web-share; clipboard-write; fullscreen" style="border:0;position:absolute;left:0;right:0;bottom:0;top:env(safe-area-inset-top,0px);width:100%;height:calc(100% - env(safe-area-inset-top,0px));display:block;background:#fff;"></iframe>
   <button type="button" onclick="closePrepLists()" aria-label="Home" style="position:absolute;left:16px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:#E31010;color:#fff;font-size:22px;line-height:1;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);">&#127968;</button>
 </div>
 <script>
@@ -16633,11 +16633,13 @@ var _embOpen=false;
 function _openEmbed(url){
   document.getElementById('prep-frame').src=url;
   document.getElementById('prep-overlay').style.display='block';
+  try{if(!_embOpen)window._embY=window.scrollY||0;window.scrollTo(0,0);document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';}catch(e){}
   if(!_embOpen){_embOpen=true;try{history.pushState({zpEmbed:1},'');}catch(e){}}
 }
 function _hideEmbed(){
   document.getElementById('prep-overlay').style.display='none';
   document.getElementById('prep-frame').src='about:blank';
+  try{document.documentElement.style.overflow='';document.body.style.overflow='';window.scrollTo(0,window._embY||0);}catch(e){}
 }
 function openPrepLists(){
   _openEmbed('https://zazzos-prep-lists.netlify.app/?app=darien&user='+encodeURIComponent(localStorage.getItem('zp_user_name')||''));
