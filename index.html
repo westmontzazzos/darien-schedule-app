@@ -4989,7 +4989,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <button class="sub-btn sub-btn-view" onclick="switchSched('boh',this)">BOH</button>
     <button class="sub-btn" onclick="openSheetView()">▦ Excel</button>
     <button class="sub-btn" onclick="showSchedPrintMenu(this)">🖨 Print</button>
-    <button class="sub-btn" onclick="copyWeekToNext()">📋 Copy to Next Week</button>
+    <button class="sub-btn" onclick="copyWeekToNext()">📋 Copy Schedule</button>
     <button class="sub-btn" onclick="openSendMessageModal()">✉️ Send Message</button>
     <button class="sub-btn" onclick="gatedShowOverrideLog(this)" style="margin-left:auto;">📋 Schedule Log</button>
     <button class="sub-btn" onclick="gatedShowDomsNotes()" style="margin-left:6px;">📝 Manager Notes</button>
@@ -14954,17 +14954,60 @@ var _copyWeekNextLabel = null;
 var _copyWeekExisting = null;
 
 
+function _mondayOf(dateObj) {
+  var day = dateObj.getDay(); // 0=Sun
+  var diff = (day === 0) ? -6 : 1 - day;
+  var mon = new Date(dateObj); mon.setDate(dateObj.getDate() + diff);
+  mon.setHours(0,0,0,0);
+  return mon;
+}
+function _fmtYMD(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function _fmtMD(d) {
+  return String(d.getMonth()+1).padStart(2,'0') + '/' + String(d.getDate()).padStart(2,'0') + '/' + String(d.getFullYear()).slice(-2);
+}
+function _weekRangeLabel(mon) {
+  var end = new Date(mon); end.setDate(mon.getDate()+6);
+  return _fmtMD(mon) + '\u2013' + _fmtMD(end);
+}
+
 async function copyWeekToNext() {
-  var current = allWeeks && allWeeks[currentWeekIdx] ? allWeeks[currentWeekIdx] : null;
-  if(!current || !current.week_start) { alert('No week loaded to copy from.'); return; }
+  if(!allWeeks || !allWeeks.length) { alert('No saved weeks to copy from.'); return; }
+  var sorted = allWeeks.slice().sort(function(a,b){ return a.week_start.localeCompare(b.week_start); });
+  var srcSel = document.getElementById('copy-week-src');
+  srcSel.innerHTML = sorted.map(function(w){
+    var mon = new Date(w.week_start + 'T00:00:00');
+    return '<option value="'+w.week_start+'">'+_weekRangeLabel(mon)+'</option>';
+  }).join('');
+  var current = allWeeks[currentWeekIdx] || sorted[sorted.length-1];
+  srcSel.value = current.week_start;
 
-  var curStart = new Date(current.week_start + 'T00:00:00');
-  var nextStart = new Date(curStart); nextStart.setDate(curStart.getDate() + 7);
-  _copyWeekNextStr = nextStart.getFullYear() + '-' + String(nextStart.getMonth()+1).padStart(2,'0') + '-' + String(nextStart.getDate()).padStart(2,'0');
-  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  _copyWeekNextLabel = months[nextStart.getMonth()] + ' ' + nextStart.getDate() + ', ' + nextStart.getFullYear();
+  var srcStart = new Date(current.week_start + 'T00:00:00');
+  var nextStart = new Date(srcStart); nextStart.setDate(srcStart.getDate() + 7);
+  document.getElementById('copy-week-dest').value = _fmtYMD(nextStart);
 
+  document.querySelectorAll('.copy-week-cb').forEach(function(cb){ cb.checked = false; });
+  onCopyWeekSrcChange();
+  await onCopyWeekDestChange();
+  document.getElementById('copy-week-modal').style.display = 'flex';
+}
+
+function onCopyWeekSrcChange() {
+  var val = document.getElementById('copy-week-src').value;
+  var mon = new Date(val + 'T00:00:00');
+  document.getElementById('copy-week-src-sub').textContent = 'Week of ' + _weekRangeLabel(mon);
+}
+
+async function onCopyWeekDestChange() {
+  var raw = document.getElementById('copy-week-dest').value; // YYYY-MM-DD
+  var sub = document.getElementById('copy-week-dest-sub');
+  if(!raw) { _copyWeekNextStr = null; _copyWeekNextLabel = null; _copyWeekExisting = null; sub.textContent = ''; return; }
+  var mon = _mondayOf(new Date(raw + 'T00:00:00'));
+  _copyWeekNextStr = _fmtYMD(mon);
+  _copyWeekNextLabel = _weekRangeLabel(mon);
   _copyWeekExisting = null;
+  sub.textContent = 'Week of ' + _copyWeekNextLabel + ' \u2014 checking...';
   try {
     var checkResp = await fetch(SUPABASE_URL + '/rest/v1/darien_schedules?week_start=eq.' + _copyWeekNextStr + '&select=id', {
       headers: {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}
@@ -14974,30 +15017,35 @@ async function copyWeekToNext() {
       if(rows && rows.length) _copyWeekExisting = rows[0];
     }
   } catch(e) { /* fall through — treat as no existing row */ }
-
-  document.querySelectorAll('.copy-week-cb').forEach(function(cb){ cb.checked = false; });
-  document.getElementById('copy-week-sub').textContent = 'To week of ' + _copyWeekNextLabel + (_copyWeekExisting ? ' — that week already has a schedule saved' : '');
-  document.getElementById('copy-week-modal').style.display = 'flex';
+  sub.textContent = 'Week of ' + _copyWeekNextLabel + (_copyWeekExisting ? ' \u2014 that week already has a schedule saved (selected sections will overwrite it)' : ' \u2014 new week');
 }
-
-
 
 async function runCopyWeekToNext() {
   var checked = Array.prototype.filter.call(document.querySelectorAll('.copy-week-cb'), function(cb){ return cb.checked; }).map(function(cb){ return cb.value; });
   if(!checked.length) { alert('Pick at least one section to copy.'); return; }
 
+  if(!_copyWeekNextStr) { alert('Pick a destination week.'); return; }
+  var srcVal = document.getElementById('copy-week-src').value;
+  var sourceWeek = allWeeks.find(function(w){ return w.week_start === srcVal; });
+  if(!sourceWeek) { alert('Could not find that source week — close this and try again.'); return; }
+  var cur = allWeeks && allWeeks[currentWeekIdx] ? allWeeks[currentWeekIdx] : null;
+  var fromScreen = !!(cur && cur.week_start === sourceWeek.week_start); // the week on screen: use what is showing right now
+
   var payload = {};
-  if(checked.indexOf('boh') !== -1) payload.boh_data = JSON.stringify({MANAGERS:MANAGERS,PIZZA:PIZZA,KITCHEN:KITCHEN,PREP:PREP,BUS:BUS,DISH:DISH,UTILITY:UTILITY,UTILITY_ROLE:UTILITY_ROLE});
-  if(checked.indexOf('foh') !== -1) payload.foh_data = JSON.stringify({SERVERS:SERVERS,BARTENDERS:BARTENDERS,HOSTS:HOSTS});
-  if(checked.indexOf('cashiers') !== -1) payload.cashier_data = JSON.stringify(CASHIERS);
-  if(checked.indexOf('drivers') !== -1) payload.driver_data = JSON.stringify(DRIVERS);
-  if(checked.indexOf('events') !== -1) payload.event_data = JSON.stringify(WEEK_EVENTS);
+  if(checked.indexOf('boh') !== -1) payload.boh_data = fromScreen
+    ? JSON.stringify({MANAGERS:MANAGERS,PIZZA:PIZZA,KITCHEN:KITCHEN,PREP:PREP,BUS:BUS,DISH:DISH,UTILITY:UTILITY,UTILITY_ROLE:UTILITY_ROLE})
+    : (sourceWeek.boh_data || JSON.stringify({MANAGERS:{},PIZZA:{},KITCHEN:{},PREP:{},BUS:{},DISH:{}}));
+  if(checked.indexOf('foh') !== -1) payload.foh_data = fromScreen
+    ? JSON.stringify({SERVERS:SERVERS,BARTENDERS:BARTENDERS,HOSTS:HOSTS})
+    : (sourceWeek.foh_data || JSON.stringify({SERVERS:{},BARTENDERS:{},HOSTS:{}}));
+  if(checked.indexOf('cashiers') !== -1) payload.cashier_data = fromScreen ? JSON.stringify(CASHIERS) : (sourceWeek.cashier_data || JSON.stringify({}));
+  if(checked.indexOf('drivers') !== -1) payload.driver_data = fromScreen ? JSON.stringify(DRIVERS) : (sourceWeek.driver_data || JSON.stringify({}));
+  if(checked.indexOf('events') !== -1) payload.event_data = fromScreen ? JSON.stringify(WEEK_EVENTS) : (sourceWeek.event_data || JSON.stringify([null,null,null,null,null,null,null]));
   if(checked.indexOf('bouncer') !== -1) {
     // Bouncer isn't held in a persistent in-memory object — fetch it fresh
-    // from the current week's actual saved row right before copying.
+    // from the source week's actual saved row right before copying.
     try {
-      var current = allWeeks && allWeeks[currentWeekIdx] ? allWeeks[currentWeekIdx] : null;
-      var curRowResp = await fetch(SUPABASE_URL + '/rest/v1/darien_schedules?week_start=eq.' + current.week_start + '&select=bouncer_data', {
+      var curRowResp = await fetch(SUPABASE_URL + '/rest/v1/darien_schedules?week_start=eq.' + sourceWeek.week_start + '&select=bouncer_data', {
         headers: {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}
       });
       if(curRowResp.ok) {
@@ -15483,13 +15531,22 @@ function handleLockIconTap() {
 </div>
 
 
-<!-- Copy to Next Week — pick which section(s) to copy -->
+<!-- Copy Schedule — pick the week to copy from, the week to copy into, and which section(s) -->
 <div id="copy-week-modal" style="display:none;position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;">
-  <div style="background:#fff;border-radius:14px;width:92%;max-width:420px;overflow:hidden;">
+  <div style="background:#fff;border-radius:14px;width:92%;max-width:420px;overflow:hidden;max-height:90vh;overflow-y:auto;">
     <div style="background:var(--red);padding:14px 16px;">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:0.08em;color:#fff;">Copy to Next Week</div>
-      <div id="copy-week-sub" style="font-size:11px;color:rgba(255,255,255,0.8);margin-top:2px;"></div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:0.08em;color:#fff;">Copy Schedule</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.8);margin-top:2px;">Pick a week to copy from, and a week to copy it into.</div>
     </div>
+    <div style="padding:16px 16px 0;">
+      <div style="font-size:11px;font-weight:700;color:#666;margin-bottom:4px;">COPY FROM</div>
+      <select id="copy-week-src" onchange="onCopyWeekSrcChange()" style="width:100%;padding:9px 10px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:4px;box-sizing:border-box;"></select>
+      <div id="copy-week-src-sub" style="font-size:11px;color:#888;margin-bottom:14px;"></div>
+      <div style="font-size:11px;font-weight:700;color:#666;margin-bottom:4px;">COPY TO (pick any date in that week)</div>
+      <input type="date" id="copy-week-dest" onchange="onCopyWeekDestChange()" style="width:100%;padding:9px 10px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:4px;box-sizing:border-box;">
+      <div id="copy-week-dest-sub" style="font-size:11px;color:#888;margin-bottom:14px;"></div>
+    </div>
+    <div style="border-top:1px solid #eee;"></div>
     <div style="padding:16px;">
       <div style="font-size:11px;color:#888;margin-bottom:12px;">Pick what to copy. Only the sections you check get copied — everything else on the target week stays as-is.</div>
       <label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eee;font-size:14px;"><input type="checkbox" class="copy-week-cb" value="boh" style="width:18px;height:18px;"> Back of House</label>
