@@ -5268,7 +5268,8 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="lock-icon">🔒</div>
       <div class="lock-title">Live Sales &amp; Labor</div>
       <div class="lock-sub">Confidential sales, labor and staff data.<br>Authorized personnel only.</div>
-      <input type="text" class="pin-input" id="live-pin" placeholder="• • • •" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc;" onkeydown="if(event.key==='Enter')liveUnlock()">
+      <input type="text" class="pin-input" id="live-pin" placeholder="• • • •" maxlength="12" readonly autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc;text-security:disc;caret-color:transparent;">
+      <div class="lv-keys"><button type="button" class="keypad-key" onclick="liveKey('1')">1</button><button type="button" class="keypad-key" onclick="liveKey('2')">2</button><button type="button" class="keypad-key" onclick="liveKey('3')">3</button><button type="button" class="keypad-key" onclick="liveKey('4')">4</button><button type="button" class="keypad-key" onclick="liveKey('5')">5</button><button type="button" class="keypad-key" onclick="liveKey('6')">6</button><button type="button" class="keypad-key" onclick="liveKey('7')">7</button><button type="button" class="keypad-key" onclick="liveKey('8')">8</button><button type="button" class="keypad-key" onclick="liveKey('9')">9</button><button type="button" class="keypad-key" onclick="liveKey('*')">*</button><button type="button" class="keypad-key" onclick="liveKey('0')">0</button><button type="button" class="keypad-key" style="font-size:18px;" onclick="liveKey('back')">⌫</button></div>
       <button class="unlock-btn" onclick="liveUnlock()">UNLOCK</button>
       <div class="pin-error" id="live-pin-error">Incorrect PIN. Try again.</div>
     </div>
@@ -5305,15 +5306,30 @@ document.addEventListener("DOMContentLoaded",function(){
 .lv-warn{background:#E31010;color:#fff;font:600 14px 'DM Sans',sans-serif;padding:10px 14px;border-radius:10px;margin-bottom:14px}
 .lv-empty{font:15px 'DM Sans',sans-serif;color:#777;text-align:center;padding:30px 0}
 .lv-btn{display:block;width:100%;border:2px solid #111;background:#fff;border-radius:12px;font:600 15px 'DM Sans',sans-serif;padding:11px;margin-bottom:14px;cursor:pointer}
+.lv-keys .keypad-key {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  border: none;
+  background: var(--gray-100, #eee);
+  color: var(--black);
+  font-family: 'DM Mono', monospace;
+  font-size: 22px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+} .lv-keys .keypad-key:active { background: var(--gray-200, #ddd); }
+.lv-keys{display:grid;grid-template-columns:repeat(3,64px);justify-content:center;gap:14px;margin:16px auto 0}
 .lv-ver{font:12px 'DM Mono',ui-monospace,monospace;color:#999;text-align:center;margin-top:6px}
 </style>
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v1.0';
+var LIVE_VER = 'Live v1.1';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
-function livePin(){ try { return sessionStorage.getItem('livePin') || ''; } catch(e){ return ''; } }
+// *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
+function livePin(){ try { return localStorage.getItem('livePinKeep') || sessionStorage.getItem('livePin') || ''; } catch(e){ return ''; } }
+function liveKey(k){ var i = document.getElementById('live-pin'); if(k === 'back') i.value = i.value.slice(0, -1); else if(i.value.length < 12) i.value += k; }
 function liveOpen(){
   if(!_liveView) _liveView = liveDefaultView();
   var ok = !!livePin();
@@ -5330,11 +5346,13 @@ function liveUnlock(){
   var p = document.getElementById('live-pin').value.trim();
   document.getElementById('live-pin').value = '';
   if(!p) return;
-  try { sessionStorage.setItem('livePin', p); } catch(e){}
+  var keep = p.indexOf('*667') === 0; if(keep) p = p.slice(4);
+  if(!p) return;
+  try { if(keep) localStorage.setItem('livePinKeep', p); else sessionStorage.setItem('livePin', p); } catch(e){}
   _liveData = null; liveOpen();
 }
 function liveLockAgain(msg){
-  try { sessionStorage.removeItem('livePin'); } catch(e){}
+  try { sessionStorage.removeItem('livePin'); localStorage.removeItem('livePinKeep'); } catch(e){}
   liveStop();
   document.getElementById('live-lock').style.display = 'flex';
   document.getElementById('live-content').style.display = 'none';
