@@ -5333,12 +5333,16 @@ document.addEventListener("DOMContentLoaded",function(){
   -webkit-tap-highlight-color: transparent;
 } .lv-keys .keypad-key:active { background: var(--gray-200, #ddd); }
 .lv-keys{display:grid;grid-template-columns:repeat(3,64px);justify-content:center;gap:14px;margin:16px auto 0}
+.lv-open{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 14px;background:#fff4f4;border-bottom:1px solid #f3d6d6;font:15px 'DM Sans',sans-serif}
+.lv-open>span:first-child{font-weight:600}
+.lv-open b{font:22px/1 'Bebas Neue',sans-serif;letter-spacing:.02em;color:#E31010}
+.lv-open .s{color:#777;font-size:13px;width:100%}
 .lv-ver{font:12px 'DM Mono',ui-monospace,monospace;color:#999;text-align:center;margin-top:6px}
 </style>
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v1.2 · Dec 23';
+var LIVE_VER = 'Live v1.3 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5423,6 +5427,7 @@ function liveRender(){
   var O = s.orders || {}, d = O.delivery || {}, pk = O.pickup || {}, di = O.dinein || {}, tp = O.thirdparty || {};
   h += '<div class="lv-card"><div class="lv-head">SALES<small>' + lvE(s.name) + '</small></div>'
     + '<div class="lv-big"><div><span>Net sales</span><b>' + lvM(s.sales.net) + '</b></div><div><span>Orders</span><b>' + (O.total || 0) + '</b></div></div>'
+    + '<div class="lv-open"><span>Opening catering</span><b>' + lvM(s.sales.catering_total) + '</b><span class="s">' + (s.sales.catering_count || 0) + ' ticket' + (s.sales.catering_count === 1 ? '' : 's') + ' · ' + lvM(s.sales.catering_counted) + ' counted so far</span></div>'
     + '<div class="lv-rows">'
     + '<div class="lv-row"><span>Delivery</span><span class="v">' + (d.total || 0) + ' <span class="s">· ' + (d.open || 0) + ' open · ' + (d.on_the_way || 0) + ' on the way</span></span></div>'
     + '<div class="lv-row"><span>Pickup</span><span class="v">' + (pk.total || 0) + ' <span class="s">· ' + (pk.open || 0) + ' open</span></span></div>'
