@@ -5262,33 +5262,47 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- LIVE (sales + labor today, from Kitchen Magic; same PIN as Private) -->
-<div id="tab-live" class="main" style="display:none">
-  <div id="live-lock" class="lock-wrap">
-    <div class="lock-card">
-      <div class="lock-icon">🔒</div>
-      <div class="lock-title">Live Sales &amp; Labor</div>
-      <div class="lock-sub">Confidential sales, labor and staff data.<br>Authorized personnel only.</div>
+<div id="tab-live" class="lvfull" style="display:none">
+  <header class="lvbar"><img class="lvlogo" src="zazzos-logo.png" alt="Zazzo's"><div class="lvt"><div class="lvt1" id="lv-store">LIVE</div><div class="lvt2">LIVE</div></div><button type="button" class="lvhb" onclick="liveClose()">‹ Back</button><button type="button" class="lvhb" onclick="liveOpen()">↻ Refresh</button></header>
+  <div id="live-lock" class="lvlockwrap">
+    <div class="lvlock">
+      <div class="lv-lead">LOCKED</div>
+      <div class="lock-title" style="display:none">Live Sales &amp; Labor</div>
+      <div class="lvlocksub">Confidential sales, labor and staff data.<br>Enter the Private Report PIN.</div>
       <input type="text" class="pin-input" id="live-pin" placeholder="• • • •" maxlength="12" readonly autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc;text-security:disc;caret-color:transparent;">
       <div class="lv-keys"><button type="button" class="keypad-key" onclick="liveKey('1')">1</button><button type="button" class="keypad-key" onclick="liveKey('2')">2</button><button type="button" class="keypad-key" onclick="liveKey('3')">3</button><button type="button" class="keypad-key" onclick="liveKey('4')">4</button><button type="button" class="keypad-key" onclick="liveKey('5')">5</button><button type="button" class="keypad-key" onclick="liveKey('6')">6</button><button type="button" class="keypad-key" onclick="liveKey('7')">7</button><button type="button" class="keypad-key" onclick="liveKey('8')">8</button><button type="button" class="keypad-key" onclick="liveKey('9')">9</button><button type="button" class="keypad-key" onclick="liveKey('*')">*</button><button type="button" class="keypad-key" onclick="liveKey('0')">0</button><button type="button" class="keypad-key" style="font-size:18px;" onclick="liveKey('back')">⌫</button></div>
-      <button class="unlock-btn" onclick="liveUnlock()">UNLOCK</button>
-      <div class="pin-error" id="live-pin-error">Incorrect PIN. Try again.</div>
+      <button type="button" class="lvgo" onclick="liveUnlock()">Unlock</button>
+      <div class="lverr" id="live-pin-error">Incorrect PIN. Try again.</div>
     </div>
   </div>
   <div id="live-content" style="display:none">
-    <div class="report-header">
-      <div class="report-title">LIVE</div>
-      <div class="report-sub" id="live-sub">Sales &amp; labor today</div>
-    </div>
+    <div class="lvsub" id="live-sub">Sales &amp; labor today</div>
     <div class="lv-seg" id="lv-seg">
       <button type="button" data-lv="Westmont">Westmont</button><button type="button" data-lv="Darien">Darien</button><button type="button" data-lv="Both">Both</button>
     </div>
-    <div id="live-body" style="padding:0 16px 24px;"><div class="lv-empty">Loading…</div></div>
+    <div id="live-body" style="padding:0 12px 24px;"><div class="lv-empty">Loading…</div></div>
   </div>
 </div>
 <style>
-.lv-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 16px 14px;border:2px solid #111;border-radius:12px;overflow:hidden}
+.lvfull{position:fixed;inset:0;z-index:2147483000;background:#f4f3ef;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.lvbar{position:sticky;top:0;z-index:2;background:#0b0b0b;color:#fff;border-bottom:4px solid #E31010;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+.lvlogo{height:56px;width:auto;flex:none;border-radius:4px}
+.lvt{flex:1;min-width:0}.lvt1{font:30px/1 'Bebas Neue',sans-serif;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvt2{font:600 11px 'DM Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;margin-top:3px;color:#ddd}
+.lvhb{width:84px;height:40px;flex:none;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:10px;font:600 13px 'DM Sans',sans-serif;cursor:pointer}
+.lvhb:active{background:rgba(255,255,255,.15)}
+@media(max-width:400px){.lvhb{width:74px;font-size:12px}.lvt1{font-size:24px}.lvlogo{height:48px}}
+.lvsub{font:13px 'DM Sans',sans-serif;color:#777;text-align:center;margin:10px 12px 0}
+.lvlockwrap{display:flex;justify-content:center;padding:18px 12px}
+.lvlock{background:#fff;border:1px solid #e6e6e6;border-radius:14px;overflow:hidden;width:100%;max-width:380px;text-align:center;padding-bottom:18px}
+.lv-lead{background:#111;color:#fff;font:22px/1 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 14px;text-align:left}
+.lvlocksub{font:14px 'DM Sans',sans-serif;color:#666;margin:14px 12px 10px}
+.lvlock .pin-input{display:block;margin:0 auto;width:180px;font:22px 'DM Mono',monospace;text-align:center;padding:10px;border:2px solid #E31010;border-radius:10px;background:#fff}
+.lvgo{display:block;width:calc(100% - 48px);margin:18px auto 0;background:#E31010;color:#fff;border:0;border-radius:12px;font:600 16px 'DM Sans',sans-serif;padding:13px}
+.lverr{display:none;color:#E31010;font:600 14px 'DM Sans',sans-serif;margin-top:10px}
+.lv-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:12px 12px 12px;border:1px solid #ddd;background:#fff;border-radius:12px;overflow:hidden}
 .lv-seg button{border:0;background:#fff;font:600 15px 'DM Sans',sans-serif;padding:11px 0;color:#111;cursor:pointer}
-.lv-seg button+button{border-left:2px solid #111}
+.lv-seg button+button{border-left:1px solid #ddd}
 .lv-seg button.on{background:#E31010;color:#fff}
 .lv-card{background:#fff;border:1px solid #e6e6e6;border-radius:14px;margin-bottom:14px;overflow:hidden}
 .lv-head{background:#111;color:#fff;font:22px/1 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline}
@@ -5324,16 +5338,18 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v1.1';
+var LIVE_VER = 'Live v1.2 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
 function livePin(){ try { return localStorage.getItem('livePinKeep') || sessionStorage.getItem('livePin') || ''; } catch(e){ return ''; } }
 function liveKey(k){ var i = document.getElementById('live-pin'); if(k === 'back') i.value = i.value.slice(0, -1); else if(i.value.length < 12) i.value += k; }
 function liveOpen(){
+  // full screen on top of everything, whatever screen it was opened from
+  var T = document.getElementById('tab-live'); if(T.parentNode !== document.body) document.body.appendChild(T); T.style.display = 'block';
   if(!_liveView) _liveView = liveDefaultView();
   var ok = !!livePin();
-  document.getElementById('live-lock').style.display = ok ? 'none' : 'flex';
+  document.getElementById('live-lock').style.display = ok ? 'none' : 'flex'; liveTitle();
   document.getElementById('live-content').style.display = ok ? 'block' : 'none';
   document.getElementById('live-pin-error').style.display = 'none';
   if(ok){ _liveSince = Date.now(); liveFetch(); clearInterval(_liveTimer); _liveTimer = setInterval(liveTick, 120000); }
@@ -5341,6 +5357,8 @@ function liveOpen(){
 // asks every 2 min only while the screen is visible; stops on its own after 20 min (tap Refresh to keep going)
 var _liveSince = 0;
 function liveTick(){ if(document.hidden) return; if(Date.now() - _liveSince > 1200000){ liveStop(); var s = document.getElementById('live-sub'); if(s) s.textContent += ' · paused, tap Refresh'; return; } liveFetch(); }
+function liveTitle(){ var t = document.getElementById('lv-store'); if(t) t.textContent = (_liveView === 'Both' ? 'BOTH STORES' : (_liveView || liveDefaultView()).toUpperCase()); }
+function liveClose(){ liveStop(); document.getElementById('tab-live').style.display = 'none'; if(typeof goHome === 'function') goHome(); else { var b = document.querySelector('.nav-btn'); if(b) b.click(); } }
 function liveStop(){ clearInterval(_liveTimer); _liveTimer = null; }
 function liveUnlock(){
   var p = document.getElementById('live-pin').value.trim();
@@ -5392,7 +5410,7 @@ function lvSum(stores){
 }
 function liveRender(){
   var seg = document.getElementById('lv-seg');
-  Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', b.dataset.lv === _liveView); });
+  Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', b.dataset.lv === _liveView); }); liveTitle();
   var body = document.getElementById('live-body'), j = _liveData;
   if(!j){ body.innerHTML = '<div class="lv-empty">Loading…</div>'; return; }
   var s = _liveView === 'Both' ? lvSum(j.stores) : j.stores.filter(function(x){ return x.name === _liveView; })[0];
@@ -5431,7 +5449,7 @@ function liveRender(){
   var row = function(x){ return '<div class="lv-row"><span>' + lvE(x.name) + ' <span class="s">· ' + lvE(x.job) + (s.both ? ' · ' + lvE(x.store) : '') + '</span></span><span class="v">' + lvT(x.in) + (x.out ? '–' + lvT(x.out) : '') + ' <span class="s">· ' + (+x.hours).toFixed(2) + ' h</span></span></div>'; };
   h += '<div class="lv-card"><div class="lv-head">ON THE CLOCK<small>' + on.length + '</small></div><div class="lv-rows">' + (on.length ? on.map(row).join('') : '<div class="lv-row"><span class="s">Nobody clocked in</span></div>') + '</div></div>';
   if(off.length) h += '<details class="lv-card"><summary class="lv-head" style="cursor:pointer;list-style:none">CLOCKED OUT TODAY<small>' + off.length + ' ▾</small></summary><div class="lv-rows">' + off.map(row).join('') + '</div></details>';
-  h += '<button class="lv-btn" onclick="liveOpen()">Refresh</button><div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>';
+  h += '<div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>';
   body.innerHTML = h;
 }
 document.addEventListener('click', function(e){ var b = e.target.closest('#lv-seg button'); if(!b) return; _liveView = b.dataset.lv; liveRender(); });
@@ -16990,6 +17008,7 @@ window.addEventListener('popstate',function(){
     return btn;
   }
   function headerFor(tab){
+    if(tab==='live')return null; // Live has its own top bar
     var t=document.getElementById('tab-'+tab);if(!t)return null;
     var hs=t.querySelectorAll('.report-header');
     var tt=t.getBoundingClientRect().top;
