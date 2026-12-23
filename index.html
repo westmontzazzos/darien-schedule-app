@@ -5376,7 +5376,7 @@ function liveUnlock(){
   var p = document.getElementById('live-pin').value.trim();
   document.getElementById('live-pin').value = '';
   if(!p) return;
-  var keep = p.indexOf('*667') === 0; if(keep) p = p.slice(4);
+  var m = p.match(/^\*6{1,2}7/), keep = !!m; if(keep) p = p.slice(m[0].length); // *67 or *667 + PIN = remember this phone
   if(!p) return;
   try { if(keep) localStorage.setItem('livePinKeep', p); else sessionStorage.setItem('livePin', p); } catch(e){}
   _liveData = null; liveOpen();
