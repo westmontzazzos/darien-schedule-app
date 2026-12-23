@@ -5320,8 +5320,11 @@ function liveOpen(){
   document.getElementById('live-lock').style.display = ok ? 'none' : 'flex';
   document.getElementById('live-content').style.display = ok ? 'block' : 'none';
   document.getElementById('live-pin-error').style.display = 'none';
-  if(ok){ liveFetch(); clearInterval(_liveTimer); _liveTimer = setInterval(liveFetch, 120000); }
+  if(ok){ _liveSince = Date.now(); liveFetch(); clearInterval(_liveTimer); _liveTimer = setInterval(liveTick, 120000); }
 }
+// asks every 2 min only while the screen is visible; stops on its own after 20 min (tap Refresh to keep going)
+var _liveSince = 0;
+function liveTick(){ if(document.hidden) return; if(Date.now() - _liveSince > 1200000){ liveStop(); var s = document.getElementById('live-sub'); if(s) s.textContent += ' · paused, tap Refresh'; return; } liveFetch(); }
 function liveStop(){ clearInterval(_liveTimer); _liveTimer = null; }
 function liveUnlock(){
   var p = document.getElementById('live-pin').value.trim();
@@ -5410,7 +5413,7 @@ function liveRender(){
   var row = function(x){ return '<div class="lv-row"><span>' + lvE(x.name) + ' <span class="s">· ' + lvE(x.job) + (s.both ? ' · ' + lvE(x.store) : '') + '</span></span><span class="v">' + lvT(x.in) + (x.out ? '–' + lvT(x.out) : '') + ' <span class="s">· ' + (+x.hours).toFixed(2) + ' h</span></span></div>'; };
   h += '<div class="lv-card"><div class="lv-head">ON THE CLOCK<small>' + on.length + '</small></div><div class="lv-rows">' + (on.length ? on.map(row).join('') : '<div class="lv-row"><span class="s">Nobody clocked in</span></div>') + '</div></div>';
   if(off.length) h += '<details class="lv-card"><summary class="lv-head" style="cursor:pointer;list-style:none">CLOCKED OUT TODAY<small>' + off.length + ' ▾</small></summary><div class="lv-rows">' + off.map(row).join('') + '</div></details>';
-  h += '<button class="lv-btn" onclick="liveFetch()">Refresh</button><div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>';
+  h += '<button class="lv-btn" onclick="liveOpen()">Refresh</button><div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>';
   body.innerHTML = h;
 }
 document.addEventListener('click', function(e){ var b = e.target.closest('#lv-seg button'); if(!b) return; _liveView = b.dataset.lv; liveRender(); });
