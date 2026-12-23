@@ -5345,12 +5345,20 @@ document.addEventListener("DOMContentLoaded",function(){
 .lv-sb small{display:block;font:13px 'DM Mono',monospace;color:#ccc;margin-top:3px}
 .lv-lines{font:15px/1.6 'DM Sans',sans-serif;color:#333;text-align:center;margin-bottom:14px}
 .lv-lines b{color:#E31010}
+.lv-hr{background:#fff;border:1px solid #e6e6e6;border-radius:12px;overflow:hidden;margin-bottom:14px}
+.lv-hr table{width:100%;border-collapse:collapse;font:13px 'DM Mono',monospace}
+.lv-hr th{background:#111;color:#fff;font:600 11px 'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:8px 6px;text-align:right}
+.lv-hr th:first-child,.lv-hr td:first-child{text-align:left;font-family:'DM Sans',sans-serif}
+.lv-hr td{padding:7px 6px;border-bottom:1px solid #f0f0f0;text-align:right;white-space:nowrap}
+.lv-hr tr.now td{color:#E31010}
+.lv-hr .lv-note{padding:8px 10px}
+.lv-hr-empty{font:14px 'DM Sans',sans-serif;color:#777;text-align:center;background:#fff;border:1px solid #e6e6e6;border-radius:12px;padding:14px;margin-bottom:14px}
 .lv-ver{font:12px 'DM Mono',ui-monospace,monospace;color:#999;text-align:center;margin-top:6px}
 </style>
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v1.4 · Dec 23';
+var LIVE_VER = 'Live v1.5 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5395,7 +5403,16 @@ function liveFetch(){
     .then(function(j){ _liveData = j; liveRender(); })
     .catch(function(e){ if(e !== 0){ var b = document.getElementById('live-body'); if(!_liveData) b.innerHTML = '<div class="lv-empty">Couldn’t reach the live feed. Tap Refresh.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button>'; } });
 }
-var _liveDet = false;
+var _liveDet = false, _liveHr = false;
+// half-hour table, like SpeedLine's Hourly Labor vs Sales: time, orders, net, labor, labor % so far
+function lvHourly(s){
+  var H = s.both ? null : (s.hourly || []);
+  if(s.both){ var m = {}; (_liveData.stores || []).forEach(function(x){ (x.hourly || []).forEach(function(r){ var k = r.from + '|' + (r.now ? 'now' : r.to); var a = m[k] || (m[k] = { from: r.from, to: r.to, now: r.now, orders: 0, net: 0, labor: 0, cum_net: 0, cum_labor: 0 }); ['orders','net','labor','cum_net','cum_labor'].forEach(function(f){ a[f] += +r[f] || 0; }); }); }); H = Object.keys(m).map(function(k){ return m[k]; }).sort(function(a, b){ return a.from.localeCompare(b.from); }); }
+  if(!H.length) return '<div class="lv-hr-empty">Half-hour notes are saved every :00 and :30 starting today. The first rows show up after the next one.</div>';
+  var rows = H.map(function(r){ var pct = r.cum_net > 0 ? (r.cum_labor / r.cum_net * 100).toFixed(1) : '0.0';
+    return '<tr' + (r.now ? ' class="now"' : '') + '><td>' + (r.from === '00:00' ? 'Open' : lvHM(r.from)) + '–' + (r.now ? 'now' : lvHM(r.to)) + '</td><td>' + r.orders + '</td><td>' + lvM(r.net) + '</td><td>' + lvM(r.labor) + '</td><td>' + pct + '</td></tr>'; }).join('');
+  return '<div class="lv-hr"><table><thead><tr><th>Time</th><th>#</th><th>Net</th><th>Labor</th><th>%</th></tr></thead><tbody>' + rows + '</tbody></table><div class="lv-note">% = labor so far ÷ net sales so far. Catering counts at its time.</div></div>';
+}
 function lvM0(n){ n = +n || 0; return '$' + Math.round(n).toLocaleString('en-US'); }
 function lvM(n){ n = +n || 0; return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function lvE(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
@@ -5440,6 +5457,8 @@ function liveRender(){
     + '<div class="c"><span>LABOR</span><b>' + (s.sales.net > 0 ? (+s.labor.pct).toFixed(1) + '%' : '—') + '</b><small>' + lvM(s.labor.total) + '</small></div></div>'
     + '<div class="lv-lines">Opening catering <b>' + lvM0(s.sales.catering_total) + '</b> · ' + (s.sales.catering_count || 0) + ' ticket' + (s.sales.catering_count === 1 ? '' : 's') + ' · ' + lvM0(s.sales.catering_counted) + ' counted<br>'
     + (s.on_the_clock || 0) + ' on the clock · ' + openO + ' open order' + (openO === 1 ? '' : 's') + ' · ' + (s.voids.count || 0) + ' void' + (s.voids.count === 1 ? '' : 's') + '</div>'
+    + '<button type="button" class="lv-btn" onclick="_liveHr=!_liveHr;liveRender()">' + (_liveHr ? 'Hourly ▴' : 'Hourly ▾') + '</button>'
+    + (_liveHr ? lvHourly(s) : '')
     + '<button type="button" class="lv-btn" onclick="_liveDet=!_liveDet;liveRender()">' + (_liveDet ? 'Hide details ▴' : 'Show details ▾') + '</button>';
   if(!_liveDet){ h += '<div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>'; body.innerHTML = h; return; }
   // SALES
