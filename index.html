@@ -5337,12 +5337,20 @@ document.addEventListener("DOMContentLoaded",function(){
 .lv-open>span:first-child{font-weight:600}
 .lv-open b{font:22px/1 'Bebas Neue',sans-serif;letter-spacing:.02em;color:#E31010}
 .lv-open .s{color:#777;font-size:13px;width:100%}
+.lv-sb{background:#111;color:#fff;border-radius:14px;display:grid;grid-template-columns:1fr 1px 1fr;align-items:center;padding:16px 0;margin-bottom:12px}
+.lv-sb .ln{background:#444;height:70%}
+.lv-sb .c{text-align:center}
+.lv-sb span{font:600 11px 'DM Sans',sans-serif;letter-spacing:.12em;color:#aaa}
+.lv-sb b{display:block;font:52px/1 'Bebas Neue',sans-serif;margin-top:4px}
+.lv-sb small{display:block;font:13px 'DM Mono',monospace;color:#ccc;margin-top:3px}
+.lv-lines{font:15px/1.6 'DM Sans',sans-serif;color:#333;text-align:center;margin-bottom:14px}
+.lv-lines b{color:#E31010}
 .lv-ver{font:12px 'DM Mono',ui-monospace,monospace;color:#999;text-align:center;margin-top:6px}
 </style>
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v1.3 · Dec 23';
+var LIVE_VER = 'Live v1.4 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5387,6 +5395,8 @@ function liveFetch(){
     .then(function(j){ _liveData = j; liveRender(); })
     .catch(function(e){ if(e !== 0){ var b = document.getElementById('live-body'); if(!_liveData) b.innerHTML = '<div class="lv-empty">Couldn’t reach the live feed. Tap Refresh.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button>'; } });
 }
+var _liveDet = false;
+function lvM0(n){ n = +n || 0; return '$' + Math.round(n).toLocaleString('en-US'); }
 function lvM(n){ n = +n || 0; return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function lvE(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
 function lvT(iso){ if(!iso) return '—'; var m = String(iso).match(/T(\d\d):(\d\d)/); if(!m) return '—'; var h = +m[1], ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; }
@@ -5423,11 +5433,18 @@ function liveRender(){
   var up = lvAgo(s.last_upload_at), got = lvAgo(s.fetched_at);
   document.getElementById('live-sub').textContent = 'Sales & labor today · updated ' + (got == null ? '—' : got <= 0 ? 'just now' : got + ' min ago');
   if(up != null && up > 10) h += '<div class="lv-warn">The register hasn’t sent data in ' + up + ' minutes. These numbers may be behind.</div>';
-  // SALES
+  // SCOREBOARD: net sales and labor side by side, then one or two plain lines
   var O = s.orders || {}, d = O.delivery || {}, pk = O.pickup || {}, di = O.dinein || {}, tp = O.thirdparty || {};
+  var openO = (d.open || 0) + (pk.open || 0) + (di.open || 0) + (tp.open || 0);
+  h += '<div class="lv-sb"><div class="c"><span>NET SALES</span><b>' + lvM0(s.sales.net) + '</b><small>' + (O.total || 0) + ' orders</small></div><div class="ln"></div>'
+    + '<div class="c"><span>LABOR</span><b>' + (s.sales.net > 0 ? (+s.labor.pct).toFixed(1) + '%' : '—') + '</b><small>' + lvM(s.labor.total) + '</small></div></div>'
+    + '<div class="lv-lines">Opening catering <b>' + lvM0(s.sales.catering_total) + '</b> · ' + (s.sales.catering_count || 0) + ' ticket' + (s.sales.catering_count === 1 ? '' : 's') + ' · ' + lvM0(s.sales.catering_counted) + ' counted<br>'
+    + (s.on_the_clock || 0) + ' on the clock · ' + openO + ' open order' + (openO === 1 ? '' : 's') + ' · ' + (s.voids.count || 0) + ' void' + (s.voids.count === 1 ? '' : 's') + '</div>'
+    + '<button type="button" class="lv-btn" onclick="_liveDet=!_liveDet;liveRender()">' + (_liveDet ? 'Hide details ▴' : 'Show details ▾') + '</button>';
+  if(!_liveDet){ h += '<div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>'; body.innerHTML = h; return; }
+  // SALES
   h += '<div class="lv-card"><div class="lv-head">SALES<small>' + lvE(s.name) + '</small></div>'
     + '<div class="lv-big"><div><span>Net sales</span><b>' + lvM(s.sales.net) + '</b></div><div><span>Orders</span><b>' + (O.total || 0) + '</b></div></div>'
-    + '<div class="lv-open"><span>Opening catering</span><b>' + lvM(s.sales.catering_total) + '</b><span class="s">' + (s.sales.catering_count || 0) + ' ticket' + (s.sales.catering_count === 1 ? '' : 's') + ' · ' + lvM(s.sales.catering_counted) + ' counted so far</span></div>'
     + '<div class="lv-rows">'
     + '<div class="lv-row"><span>Delivery</span><span class="v">' + (d.total || 0) + ' <span class="s">· ' + (d.open || 0) + ' open · ' + (d.on_the_way || 0) + ' on the way</span></span></div>'
     + '<div class="lv-row"><span>Pickup</span><span class="v">' + (pk.total || 0) + ' <span class="s">· ' + (pk.open || 0) + ' open</span></span></div>'
