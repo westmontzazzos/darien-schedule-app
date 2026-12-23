@@ -4906,7 +4906,7 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="nav-tabs">
     <button class="nav-btn active" onclick="showTab('runsheets',this)">Run Sheets</button>
     <button class="nav-btn" onclick="showTab('schedule',this)">Schedule</button>
-    <button class="nav-btn" onclick="showTab('private',this)">Private</button>
+    <button class="nav-btn" onclick="showTab('private',this)">Private</button><button class="nav-btn" onclick="showTab('live',this)">Live</button>
     <button class="nav-btn" onclick="showTab('hitlist',this)">Heat Map</button>
     <button class="nav-btn" onclick="showTab('drawer',this)">💰 Drawer Count</button>
     <button class="nav-btn" onclick="showTab('timeoff',this)">Time Off</button>
@@ -4926,7 +4926,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
     <div id="home-tile-grid" class="Home-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:11px;">
       <div class="TCard" onclick="gatedTileClick(function(){_schedShowingCalendar=true;showTab('schedule',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="30" height="27" rx="4" fill="#fff"/><path d="M5 16h30" /><rect x="5" y="8" width="30" height="8" rx="4" fill="#C8102E" stroke="#C8102E"/><path d="M12 4v7M28 4v7"/><g fill="#222" stroke="none"><circle cx="12" cy="22" r="1.7"/><circle cx="20" cy="22" r="1.7"/><circle cx="28" cy="22" r="1.7"/><circle cx="12" cy="29" r="1.7"/><circle cx="20" cy="29" r="1.7"/><circle cx="28" cy="29" r="1.7" fill="#C8102E"/></g></svg></span><span class="TCard-title">Calendar</span><span class="TCard-sub">Schedules &amp; run sheets</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('hitlist',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 24V8a5 5 0 0 1 10 0v16a8 8 0 1 1-10 0z" fill="#fff"/><circle cx="20" cy="30" r="4.2" fill="#C8102E" stroke="#C8102E"/><path d="M20 28V13" stroke="#C8102E" stroke-width="3"/><path d="M29 11h4M29 16h4M29 21h4" /></svg></span><span class="TCard-title">Heat Map</span><span class="TCard-sub">Labor cost tracking</span></div>
+      <div class="TCard" onclick="gatedTileClick(function(){showTab('live',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 30l8-9 6 5 8-11 6 5"/><circle cx="34" cy="20" r="2.4" fill="#C8102E" stroke="#C8102E"/><path d="M6 34h28"/></svg></span><span class="TCard-title">Live</span><span class="TCard-sub">Sales &amp; labor today</span></div>       <div class="TCard" onclick="gatedTileClick(function(){showTab('hitlist',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 24V8a5 5 0 0 1 10 0v16a8 8 0 1 1-10 0z" fill="#fff"/><circle cx="20" cy="30" r="4.2" fill="#C8102E" stroke="#C8102E"/><path d="M20 28V13" stroke="#C8102E" stroke-width="3"/><path d="M29 11h4M29 16h4M29 21h4" /></svg></span><span class="TCard-title">Heat Map</span><span class="TCard-sub">Labor cost tracking</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){showTab('drawer',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="4" width="20" height="10" rx="2" fill="#fff"/><path d="M14 9h12" stroke="#2E7D4F" stroke-width="2.5"/><path d="M8 14h24l3 8H5z" fill="#fff"/><rect x="5" y="22" width="30" height="12" rx="2" fill="#C8102E" stroke="#C8102E"/><rect x="12" y="26" width="16" height="4" rx="1" fill="#fff" stroke="#fff"/><g fill="#222" stroke="none"><circle cx="14" cy="18" r="1.2"/><circle cx="20" cy="18" r="1.2"/><circle cx="26" cy="18" r="1.2"/></g></svg></span><span class="TCard-title">Drawer Count</span><span class="TCard-sub">Register counts by shift</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){showTab('forms',null);})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="24" height="30" rx="3" fill="#fff"/><rect x="14" y="3" width="12" height="7" rx="2" fill="#C8102E" stroke="#C8102E"/><path d="M13 17h14M13 22h14M13 27h8"/></svg></span><span class="TCard-title">Forms</span><span class="TCard-sub">Print forms</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){openPrepLists();})"><span class="TCard-icon"><svg viewBox="0 0 40 40" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h24v10a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#fff"/><path d="M6 14h28" /><rect x="6" y="14" width="28" height="4" rx="2" fill="#C8102E" stroke="#C8102E"/><path d="M8 22H4M32 22h4"/><path d="M15 9c-2-2 2-3 0-6M21 9c-2-2 2-3 0-6M27 9c-2-2 2-3 0-6" stroke="#888"/></svg></span><span class="TCard-title">Prep Lists</span><span class="TCard-sub">Daily prep checklist</span></div>
@@ -5260,6 +5260,161 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
+
+<!-- LIVE (sales + labor today, from Kitchen Magic; same PIN as Private) -->
+<div id="tab-live" class="main" style="display:none">
+  <div id="live-lock" class="lock-wrap">
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <div class="lock-title">Live Sales &amp; Labor</div>
+      <div class="lock-sub">Confidential sales, labor and staff data.<br>Authorized personnel only.</div>
+      <input type="text" class="pin-input" id="live-pin" placeholder="• • • •" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc;" onkeydown="if(event.key==='Enter')liveUnlock()">
+      <button class="unlock-btn" onclick="liveUnlock()">UNLOCK</button>
+      <div class="pin-error" id="live-pin-error">Incorrect PIN. Try again.</div>
+    </div>
+  </div>
+  <div id="live-content" style="display:none">
+    <div class="report-header">
+      <div class="report-title">LIVE</div>
+      <div class="report-sub" id="live-sub">Sales &amp; labor today</div>
+    </div>
+    <div class="lv-seg" id="lv-seg">
+      <button type="button" data-lv="Westmont">Westmont</button><button type="button" data-lv="Darien">Darien</button><button type="button" data-lv="Both">Both</button>
+    </div>
+    <div id="live-body" style="padding:0 16px 24px;"><div class="lv-empty">Loading…</div></div>
+  </div>
+</div>
+<style>
+.lv-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 16px 14px;border:2px solid #111;border-radius:12px;overflow:hidden}
+.lv-seg button{border:0;background:#fff;font:600 15px 'DM Sans',sans-serif;padding:11px 0;color:#111;cursor:pointer}
+.lv-seg button+button{border-left:2px solid #111}
+.lv-seg button.on{background:#E31010;color:#fff}
+.lv-card{background:#fff;border:1px solid #e6e6e6;border-radius:14px;margin-bottom:14px;overflow:hidden}
+.lv-head{background:#111;color:#fff;font:22px/1 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline}
+.lv-head small{font:500 12px 'DM Sans',sans-serif;letter-spacing:0;color:#bbb}
+.lv-big{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#eee}
+.lv-big>div{background:#fff;padding:12px 14px}
+.lv-big b{display:block;font:34px/1.05 'Bebas Neue',sans-serif;letter-spacing:.02em;color:#111}
+.lv-big span{font:500 12px 'DM Sans',sans-serif;color:#777;text-transform:uppercase;letter-spacing:.06em}
+.lv-rows{padding:6px 14px 10px}
+.lv-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0f0f0;font:15px 'DM Sans',sans-serif;color:#222}
+.lv-row:last-child{border-bottom:0}
+.lv-row .v{font-family:'DM Mono',ui-monospace,monospace;font-weight:500;text-align:right;white-space:nowrap}
+.lv-row .s{color:#888;font-size:13px}
+.lv-note{font:13px 'DM Sans',sans-serif;color:#777;padding:0 14px 12px}
+.lv-warn{background:#E31010;color:#fff;font:600 14px 'DM Sans',sans-serif;padding:10px 14px;border-radius:10px;margin-bottom:14px}
+.lv-empty{font:15px 'DM Sans',sans-serif;color:#777;text-align:center;padding:30px 0}
+.lv-btn{display:block;width:100%;border:2px solid #111;background:#fff;border-radius:12px;font:600 15px 'DM Sans',sans-serif;padding:11px;margin-bottom:14px;cursor:pointer}
+.lv-ver{font:12px 'DM Mono',ui-monospace,monospace;color:#999;text-align:center;margin-top:6px}
+</style>
+<script>
+// ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
+var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
+var LIVE_VER = 'Live v1.0';
+var _liveTimer = null, _liveData = null, _liveView = null;
+function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
+function livePin(){ try { return sessionStorage.getItem('livePin') || ''; } catch(e){ return ''; } }
+function liveOpen(){
+  if(!_liveView) _liveView = liveDefaultView();
+  var ok = !!livePin();
+  document.getElementById('live-lock').style.display = ok ? 'none' : 'flex';
+  document.getElementById('live-content').style.display = ok ? 'block' : 'none';
+  document.getElementById('live-pin-error').style.display = 'none';
+  if(ok){ liveFetch(); clearInterval(_liveTimer); _liveTimer = setInterval(liveFetch, 120000); }
+}
+function liveStop(){ clearInterval(_liveTimer); _liveTimer = null; }
+function liveUnlock(){
+  var p = document.getElementById('live-pin').value.trim();
+  document.getElementById('live-pin').value = '';
+  if(!p) return;
+  try { sessionStorage.setItem('livePin', p); } catch(e){}
+  _liveData = null; liveOpen();
+}
+function liveLockAgain(msg){
+  try { sessionStorage.removeItem('livePin'); } catch(e){}
+  liveStop();
+  document.getElementById('live-lock').style.display = 'flex';
+  document.getElementById('live-content').style.display = 'none';
+  var e = document.getElementById('live-pin-error'); e.textContent = msg || 'Incorrect PIN. Try again.'; e.style.display = 'block';
+}
+function liveFetch(){
+  var pin = livePin(); if(!pin) return;
+  fetch(LIVE_URL, { headers: { 'x-live-pin': pin }, cache: 'no-store' })
+    .then(function(r){ if(r.status === 401){ liveLockAgain(); throw 0; } if(r.status === 429){ return r.json().then(function(j){ liveLockAgain(j.message || 'Locked. Try again later.'); throw 0; }); } return r.json(); })
+    .then(function(j){ _liveData = j; liveRender(); })
+    .catch(function(e){ if(e !== 0){ var b = document.getElementById('live-body'); if(!_liveData) b.innerHTML = '<div class="lv-empty">Couldn’t reach the live feed. Tap Refresh.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button>'; } });
+}
+function lvM(n){ n = +n || 0; return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function lvE(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function lvT(iso){ if(!iso) return '—'; var m = String(iso).match(/T(\d\d):(\d\d)/); if(!m) return '—'; var h = +m[1], ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; }
+function lvHM(hm){ if(!hm) return '—'; var p = hm.split(':'), h = +p[0], ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + p[1] + ' ' + ap; }
+function lvAgo(iso){ if(!iso) return null; return Math.round((Date.now() - new Date(iso).getTime()) / 60000); }
+function lvSum(stores){
+  var ok = stores.filter(function(s){ return !s.error; });
+  if(!ok.length) return null;
+  var o = { name: 'Both stores', both: true, sales: { net: 0, km_net: 0, catering_total: 0, catering_count: 0, catering_counted: 0 }, labor: { hourly: 0, salary: 0, total: 0, salaried: 0 }, orders: { total: 0, delivery: { total: 0, open: 0, on_the_way: 0 }, pickup: { total: 0, open: 0 }, dinein: { total: 0, open: 0 }, thirdparty: { total: 0, open: 0 }, unassigned: 0 }, voids: { count: 0, amount: 0 }, on_the_clock: 0, shifts: [], catering: [], last_upload_at: null, fetched_at: null };
+  ok.forEach(function(s){
+    ['net','km_net','catering_total','catering_count','catering_counted'].forEach(function(k){ o.sales[k] += +s.sales[k] || 0; });
+    ['hourly','salary','total','salaried'].forEach(function(k){ o.labor[k] += +s.labor[k] || 0; });
+    o.orders.total += s.orders.total || 0; o.orders.unassigned += s.orders.unassigned || 0;
+    ['delivery','pickup','dinein','thirdparty'].forEach(function(g){ var a = s.orders[g] || {}; Object.keys(o.orders[g]).forEach(function(k){ o.orders[g][k] += a[k] || 0; }); });
+    o.voids.count += s.voids.count || 0; o.voids.amount += +s.voids.amount || 0;
+    o.on_the_clock += s.on_the_clock || 0;
+    s.shifts.forEach(function(x){ o.shifts.push(Object.assign({ store: s.name }, x)); });
+    s.catering.forEach(function(x){ o.catering.push(Object.assign({ store: s.name }, x)); });
+    if(!o.last_upload_at || s.last_upload_at < o.last_upload_at) o.last_upload_at = s.last_upload_at;
+    if(!o.fetched_at || s.fetched_at < o.fetched_at) o.fetched_at = s.fetched_at;
+  });
+  o.labor.pct = o.sales.net > 0 ? Math.round(o.labor.total / o.sales.net * 10000) / 100 : 0;
+  o.catering.sort(function(a, b){ return (a.time || '').localeCompare(b.time || ''); });
+  return o;
+}
+function liveRender(){
+  var seg = document.getElementById('lv-seg');
+  Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', b.dataset.lv === _liveView); });
+  var body = document.getElementById('live-body'), j = _liveData;
+  if(!j){ body.innerHTML = '<div class="lv-empty">Loading…</div>'; return; }
+  var s = _liveView === 'Both' ? lvSum(j.stores) : j.stores.filter(function(x){ return x.name === _liveView; })[0];
+  var h = '';
+  if(!s || s.error){ body.innerHTML = '<div class="lv-warn">Live data for ' + lvE(_liveView) + ' isn’t available right now' + (s && s.error && s.error.status ? ' (' + lvE(s.error.status) + ')' : '') + '.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button><div class="lv-ver">' + LIVE_VER + '</div>'; return; }
+  var up = lvAgo(s.last_upload_at), got = lvAgo(s.fetched_at);
+  document.getElementById('live-sub').textContent = 'Sales & labor today · updated ' + (got == null ? '—' : got <= 0 ? 'just now' : got + ' min ago');
+  if(up != null && up > 10) h += '<div class="lv-warn">The register hasn’t sent data in ' + up + ' minutes. These numbers may be behind.</div>';
+  // SALES
+  var O = s.orders || {}, d = O.delivery || {}, pk = O.pickup || {}, di = O.dinein || {}, tp = O.thirdparty || {};
+  h += '<div class="lv-card"><div class="lv-head">SALES<small>' + lvE(s.name) + '</small></div>'
+    + '<div class="lv-big"><div><span>Net sales</span><b>' + lvM(s.sales.net) + '</b></div><div><span>Orders</span><b>' + (O.total || 0) + '</b></div></div>'
+    + '<div class="lv-rows">'
+    + '<div class="lv-row"><span>Delivery</span><span class="v">' + (d.total || 0) + ' <span class="s">· ' + (d.open || 0) + ' open · ' + (d.on_the_way || 0) + ' on the way</span></span></div>'
+    + '<div class="lv-row"><span>Pickup</span><span class="v">' + (pk.total || 0) + ' <span class="s">· ' + (pk.open || 0) + ' open</span></span></div>'
+    + '<div class="lv-row"><span>Dine-in</span><span class="v">' + (di.total || 0) + ' <span class="s">· ' + (di.open || 0) + ' open</span></span></div>'
+    + '<div class="lv-row"><span>Third-party</span><span class="v">' + (tp.total || 0) + ' <span class="s">· ' + (tp.open || 0) + ' open</span></span></div>'
+    + (O.unassigned ? '<div class="lv-row"><span>Other</span><span class="v">' + O.unassigned + '</span></span></div>' : '')
+    + '<div class="lv-row"><span>Voids</span><span class="v">' + (s.voids.count || 0) + ' <span class="s">· ' + lvM(s.voids.amount) + '</span></span></div>'
+    + '</div><div class="lv-note">Net sales = subtotal + delivery charges, before tax and tips. Catering is counted at each order’s time' + (Math.abs(s.sales.net - s.sales.km_net) >= 0.01 ? ' (the register shows ' + lvM(s.sales.km_net) + ')' : '') + '.</div></div>';
+  // LABOR
+  h += '<div class="lv-card"><div class="lv-head">LABOR<small>' + (s.on_the_clock || 0) + ' on the clock</small></div>'
+    + '<div class="lv-big"><div><span>Labor $</span><b>' + lvM(s.labor.total) + '</b></div><div><span>Labor %</span><b>' + (s.sales.net > 0 ? (+s.labor.pct).toFixed(1) + '%' : '—') + '</b></div></div>'
+    + '<div class="lv-rows">'
+    + '<div class="lv-row"><span>Hourly</span><span class="v">' + lvM(s.labor.hourly) + '</span></div>'
+    + '<div class="lv-row"><span>Salaried <span class="s">(' + (s.labor.salaried || 0) + ', daily share)</span></span><span class="v">' + lvM(s.labor.salary) + '</span></div>'
+    + '</div><div class="lv-note">Labor % = all labor ÷ net sales above. Open shifts count up to now. No employer taxes added.</div></div>';
+  // CATERING
+  var cat = s.catering || [];
+  h += '<div class="lv-card"><div class="lv-head">CATERING TODAY<small>' + cat.length + ' ticket' + (cat.length === 1 ? '' : 's') + ' · ' + lvM(s.sales.catering_total) + '</small></div><div class="lv-rows">';
+  if(!cat.length) h += '<div class="lv-row"><span class="s">No catering today</span></div>';
+  cat.forEach(function(t){ h += '<div class="lv-row"><span>' + lvHM((t.time || '').slice(0, 5)) + ' · #' + lvE(t.ticket) + (s.both ? ' <span class="s">' + lvE(t.store) + '</span>' : '') + ' <span class="s">' + lvE(t.type || '') + '</span></span><span class="v">' + lvM(t.net) + (t.due ? ' ✓' : '') + '</span></div>'; });
+  h += '</div><div class="lv-note">✓ = counted in sales (its time has come). Counted so far: ' + lvM(s.sales.catering_counted) + '.</div></div>';
+  // STAFF
+  var on = s.shifts.filter(function(x){ return x.on; }), off = s.shifts.filter(function(x){ return !x.on; });
+  var row = function(x){ return '<div class="lv-row"><span>' + lvE(x.name) + ' <span class="s">· ' + lvE(x.job) + (s.both ? ' · ' + lvE(x.store) : '') + '</span></span><span class="v">' + lvT(x.in) + (x.out ? '–' + lvT(x.out) : '') + ' <span class="s">· ' + (+x.hours).toFixed(2) + ' h</span></span></div>'; };
+  h += '<div class="lv-card"><div class="lv-head">ON THE CLOCK<small>' + on.length + '</small></div><div class="lv-rows">' + (on.length ? on.map(row).join('') : '<div class="lv-row"><span class="s">Nobody clocked in</span></div>') + '</div></div>';
+  if(off.length) h += '<details class="lv-card"><summary class="lv-head" style="cursor:pointer;list-style:none">CLOCKED OUT TODAY<small>' + off.length + ' ▾</small></summary><div class="lv-rows">' + off.map(row).join('') + '</div></details>';
+  h += '<button class="lv-btn" onclick="liveFetch()">Refresh</button><div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>';
+  body.innerHTML = h;
+}
+document.addEventListener('click', function(e){ var b = e.target.closest('#lv-seg button'); if(!b) return; _liveView = b.dataset.lv; liveRender(); });
+</script>
 
 <!-- PRIVATE -->
 <div id="tab-private" class="main" style="display:none">
@@ -6580,12 +6735,13 @@ function showTab(tab, btn) {
   document.getElementById('home-header').style.display = 'none';
   document.getElementById('floating-home-btn').style.display = 'flex';
   document.getElementById('app-wrap').style.overflowY = 'scroll';
-  ['runsheets','schedule','private','hitlist','update','rules','drawer','timeoff','forms','admin'].forEach(t => {
+  ['runsheets','schedule','private','hitlist','update','rules','drawer','timeoff','forms','admin','live'].forEach(t => {
     document.getElementById('tab-'+t).style.display = t===tab ? 'block' : 'none';
   });
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   if(btn) btn.classList.add('active');
   window.scrollTo(0,0);
+  if(tab==='live') liveOpen(); else liveStop();
   if(tab==='timeoff') initTimeOffTab();
   if(tab==='schedule') { if(_schedShowingCalendar) renderScheduleCalendar(); else renderSchedule(); }
   if(tab==='hitlist') renderHitList();
