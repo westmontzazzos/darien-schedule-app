@@ -5370,6 +5370,17 @@ document.addEventListener("DOMContentLoaded",function(){
 .lv-ot td:first-child{text-align:left;font:14px 'DM Sans',sans-serif;color:#333}.lvs2{display:block;font-size:11px;color:#999;margin-top:2px}
 .lv-ot td.tap{cursor:pointer;color:#E31010}.lv-ot td.tap:active{background:#fff4f4}.lv-ot td.late{background:#E31010;color:#fff}
 .lvv-r.ok{color:#666}
+.tk{font:15px/1.4 'DM Sans',sans-serif;color:#111;display:grid;gap:10px;margin-top:4px}
+.tk-tag{justify-self:start;font-weight:800;font-size:12px;padding:3px 7px;border-radius:5px;background:#f1f1f1;color:#333}
+.tk-tag.Delivery{background:#fde7e7;color:#E31010}.tk-tag.Pickup{background:#e8eef6;color:#2b4c7e}.tk-tag.Dine-in{background:#e9f3ec;color:#1E8449}
+.tk-hd{display:grid;gap:2px}
+.tk-t{width:100%;border-collapse:collapse}.tk-t td{padding:8px 4px;border-top:1px solid #eee;vertical-align:top}
+.tk-t td.n{width:32px;font-weight:700}.tk-t td.m{text-align:right;white-space:nowrap;font-family:'DM Mono',monospace}
+.tk-t small{display:block;color:#888;font-size:13px;margin-top:2px}
+.tk-ch{display:grid;gap:6px;border-top:1px solid #eee;padding-top:10px}
+.tk-i{display:flex;justify-content:space-between;gap:10px}.tk-i .m{font-family:'DM Mono',monospace}
+.tk-i.tot{border-top:2px solid #111;padding-top:10px;margin-top:4px;font-size:17px}
+.tk-ft{display:grid;gap:2px;border-top:1px solid #eee;padding-top:10px;color:#888}
 .lvdr.lvvoid{cursor:pointer;margin-top:6px}.lvdr.lvvoid span{color:#E31010;text-decoration:underline;text-underline-offset:3px}.lvdr.lvvoid span:last-child{color:#E31010}
 .lvv{border-top:1px solid #eee;padding:10px 12px}.lvv-h{display:flex;justify-content:space-between;font:20px 'Bebas Neue',sans-serif;letter-spacing:.03em}
 .lvv-r{font:13px 'DM Sans',sans-serif;color:#E31010;margin:2px 0 6px}.lvv-store{background:#111;color:#fff;font:16px 'Bebas Neue',sans-serif;letter-spacing:.05em;padding:6px 12px}
@@ -5392,7 +5403,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v2.6 · Dec 23';
+var LIVE_VER = 'Live v2.7 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5493,7 +5504,7 @@ function lvOpen(store, win){
         var m = v.mins == null ? '' : (v.mins < 60 ? Math.round(v.mins) + ' min' : Math.floor(v.mins / 60) + ' hr ' + Math.round(v.mins % 60) + ' min');
         h += '<div class="lvv"><div class="lvv-h"><span>#' + lvE(v.ticket) + ' · ' + lvE(v.type || v.group || '') + '</span><span>' + lvM(v.net) + '</span></div>'
           + '<div class="lvv-r' + (win === 'late' ? '' : ' ok') + '">' + (m ? m + ' ago' : 'Time unknown') + '</div>'
-          + (v.receipt ? '<pre class="lvv-p">' + lvE(String(v.receipt).replace(/\r/g, '')) + '</pre>' : '') + '</div>';
+          + (v.receipt ? lvTk(v.receipt) : '') + '</div>';
       });
       lvShow(h);
     })
@@ -5517,6 +5528,20 @@ function lvVoids(store){
       .catch(function(){ out.push({ store: n, error: 'net' }); next(); });
   })();
 }
+// a receipt laid out like a catering ticket: header lines, items (qty, name, toppings, price), charges, footer
+function lvTk(rc){
+  if(!rc) return '';
+  if(rc.raw) return '<pre class="lvv-p">' + lvE(rc.raw) + '</pre>';
+  var m = function(v){ return v < 0 ? '-' + lvM(-v) : lvM(v); };
+  var h = '<div class="tk">';
+  if(rc.type) h += '<span class="tk-tag ' + lvE(rc.type) + '">' + lvE(rc.type) + '</span>';
+  if((rc.head || []).length) h += '<div class="tk-hd">' + rc.head.map(function(l){ return '<div>' + lvE(l) + '</div>'; }).join('') + '</div>';
+  h += '<table class="tk-t">' + (rc.items || []).map(function(i){ return '<tr><td class="n">' + (i.qty != null ? i.qty : '') + '</td><td><b>' + lvE(i.name || '') + '</b>' + (i.more ? ' ' + lvE(i.more) : '') + ((i.mods || []).length ? '<small>' + i.mods.map(lvE).join('<br>') + '</small>' : '') + (i.note ? '<small>' + lvE(i.note) + '</small>' : '') + '</td><td class="m">' + (i.price != null ? m(i.price) : '') + '</td></tr>'; }).join('') + '</table>';
+  var c = rc.charges || [];
+  if(c.length) h += '<div class="tk-ch">' + c.map(function(x, k){ var last = k === c.length - 1; return '<div class="tk-i' + (last ? ' tot' : '') + '">' + (last ? '<b>' + lvE(x[0]) + '</b>' : '<span>' + lvE(x[0]) + '</span>') + '<span class="m">' + m(+x[1] || 0) + '</span></div>'; }).join('') + '</div>';
+  if((rc.foot || []).length) h += '<div class="tk-ft">' + rc.foot.map(function(l){ return '<div>' + lvE(l) + '</div>'; }).join('') + '</div>';
+  return h + '</div>';
+}
 function lvVoidsShow(store, res){
   var t = '<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · VOIDS TODAY</div>';
   res.forEach(function(j){
@@ -5527,7 +5552,7 @@ function lvVoidsShow(store, res){
     j.tickets.forEach(function(v){
       t += '<div class="lvv"><div class="lvv-h"><span>#' + lvE(v.ticket) + '</span><span>' + lvM(v.amount) + '</span></div>'
         + '<div class="lvv-r">' + lvE(v.reason || 'No reason entered') + '</div>'
-        + (v.receipt ? '<pre class="lvv-p">' + lvE(String(v.receipt).replace(/\r/g, '')) + '</pre>' : '<div class="lvp-e">No receipt for this ticket.</div>') + '</div>';
+        + (v.receipt ? lvTk(v.receipt) : '<div class="lvp-e">No receipt for this ticket.</div>') + '</div>';
     });
   });
   lvShow(t);
