@@ -5405,7 +5405,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v3.4 · Dec 24';
+var LIVE_VER = 'Live v3.5 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5499,6 +5499,8 @@ function lvTable(j){
   return t;
 }
 // REGISTER TOTALS (past days only): every number the register sent in that day's file, both stores side by side, nothing added or taken out
+var _lvRegOpen = false; // starts closed; tap the header to open or close
+function lvRegTap(h){ _lvRegOpen = !_lvRegOpen; h.setAttribute('aria-expanded', _lvRegOpen); h.querySelector('.lvrc').textContent = _lvRegOpen ? '▾' : '▸'; h.parentNode.querySelector('tbody').style.display = _lvRegOpen ? '' : 'none'; }
 function lvReg(j){
   var rows = {}, keys = [];
   var add = function(n, label, v){ if(!rows[label]){ rows[label] = {}; keys.push(label); } rows[label][n] = v; };
@@ -5511,7 +5513,7 @@ function lvReg(j){
   var names = ['Darien', 'Westmont'];
   names.forEach(function(n){ var x = (j.stores || []).filter(function(y){ return y.name === n; })[0]; if(x && x.register) walk(n, [], x.register); });
   if(!keys.length) return '';
-  return '<table class="lv-ot lv-reg" style="table-layout:fixed"><thead><tr><th>Register totals</th>' + names.map(function(n){ return '<th>' + n + '</th>'; }).join('') + '</tr></thead><tbody>'
+  return '<table class="lv-ot lv-reg" style="table-layout:fixed"><thead role="button" tabindex="0" style="cursor:pointer" aria-expanded="' + _lvRegOpen + '" onclick="lvRegTap(this)" onkeydown="if(event.key===\'Enter\')lvRegTap(this)"><tr><th><span class="lvrc">' + (_lvRegOpen ? '▾' : '▸') + '</span> Register totals</th>' + names.map(function(n){ return '<th>' + n + '</th>'; }).join('') + '</tr></thead><tbody' + (_lvRegOpen ? '' : ' style="display:none"') + '>'
     + keys.map(function(k){ return '<tr><td style="font-size:13px;overflow-wrap:anywhere">' + lvE(k) + '</td>' + names.map(function(n){ var v = rows[k][n]; return '<td style="font:500 13px \'DM Mono\',ui-monospace,monospace;color:#111;overflow-wrap:anywhere">' + (v == null ? '—' : lvE(String(v))) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
 }
 // receipts of open tickets, pulled only when tapped (never saved on the phone)
