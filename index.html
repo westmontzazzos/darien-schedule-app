@@ -5352,13 +5352,19 @@ document.addEventListener("DOMContentLoaded",function(){
 .lv-hr-empty{font:14px 'DM Sans',sans-serif;color:#777;text-align:center;background:#fff;border:1px solid #e6e6e6;border-radius:12px;padding:14px;margin-bottom:14px}
 .lv-st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #e3e3e3;border-radius:14px;overflow:hidden;margin:12px 0 6px}
 .lv-st th{background:#111;color:#fff;font:20px 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 12px;text-align:right}.lv-st th:first-child{text-align:left}
-.lv-st td{padding:14px 12px;border-top:1px solid #eee;text-align:right;font:30px/1 'Bebas Neue',sans-serif;color:#111}
-.lv-st td:first-child{text-align:left;font:600 16px 'DM Sans',sans-serif}
-.lv-st td small{display:block;font:12px 'DM Mono',monospace;color:#777;margin-top:4px}
-.lv-st td.tap{cursor:pointer;text-decoration:underline;text-decoration-color:#E31010;text-decoration-thickness:2px;text-underline-offset:5px}
-.lv-st td.tap:active{background:#fff4f4}
+.lv-st td{padding:12px 12px 4px;border-top:1px solid #eee;text-align:right;vertical-align:top;color:#111}
+.lv-st tr.lvr1 td{font:28px/1 'Bebas Neue',sans-serif;letter-spacing:.02em;white-space:nowrap}
+.lv-st tr.lvr1 td:first-child{text-align:left}
+.lv-st tr.lvr1 td.tap{color:#E31010}
+.lv-st tr.lvr2 td{border-top:0;padding:4px 12px 12px}
+.lv-st td.tap{cursor:pointer}.lv-st td.tap:active{background:#fff4f4}
 .lv-st tr.tot td{background:#faf9f6}
-.lv-st td.lv-na{font:14px 'DM Sans',sans-serif;color:#999}
+.lv-st td.lv-na{font:14px 'DM Sans',sans-serif;color:#999;text-align:left}
+.lvd{font:12px 'DM Sans',sans-serif;color:#777}
+.lvdr{display:flex;justify-content:space-between;gap:8px;padding:2px 0;white-space:nowrap}.lv-st tr.lvr2 td:first-child .lvd{margin-left:auto;max-width:210px}.lv-st tr.lvr2 td:last-child{padding-left:14px}
+.lvdr span:last-child{font-family:'DM Mono',monospace;color:#111}
+.lvdr.sum{border-top:1px solid #ddd;margin-top:2px;padding-top:4px}
+@media(max-width:400px){.lv-st tr.lvr1 td{font-size:24px}.lv-st td{padding-left:8px;padding-right:8px}.lvd{font-size:11px}}
 .lv-tip{font:12px 'DM Sans',sans-serif;color:#888;text-align:center;margin-bottom:12px}
 #lv-pop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(60px + env(safe-area-inset-top)) 12px 20px;z-index:5;overflow-y:auto}
 .lvp-card{background:#fff;border-radius:14px;overflow:hidden;width:100%;max-width:460px}
@@ -5376,7 +5382,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v1.9 · Dec 23';
+var LIVE_VER = 'Live v2.0 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5425,19 +5431,24 @@ var _liveDet = false, _liveHr = false;
 function lvPct(l, n){ return n > 0 ? (l / n * 100).toFixed(1) + '%' : '—'; }
 function lvTable(j){
   var st = (j.stores || []), ok = st.filter(function(x){ return !x.error; }), order = ['Darien','Westmont'];
-  var row = function(x){
-    if(x.error) return '<tr><td>' + lvE(x.name) + '</td><td colspan="2" class="lv-na">Not available right now</td></tr>';
-    return '<tr><td>' + lvE(x.name) + '</td><td class="tap" onclick="lvPop(\'' + x.name + '\',\'sales\')">' + lvM0(x.sales.net) + '<small>' + (x.orders.total || 0) + ' orders</small></td>'
-      + '<td class="tap" onclick="lvPop(\'' + x.name + '\',\'labor\')">' + lvPct(x.labor.total, x.sales.net) + '<small>' + lvM(x.labor.total) + '</small></td></tr>';
+  var dl = function(a){ return '<div class="lvd">' + a.map(function(r){ return '<div class="lvdr' + (r[2] ? ' sum' : '') + '"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') + '</div>'; };
+  var block = function(key, name, v){
+    return '<tr class="lvr1' + (key === 'Both' ? ' tot' : '') + '"><td>' + lvE(name.toUpperCase()) + '</td>'
+      + '<td class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + lvM0(v.net) + '</td>'
+      + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + lvPct(v.labor, v.net) + '</td></tr>'
+      + '<tr class="lvr2' + (key === 'Both' ? ' tot' : '') + '">'
+      + '<td colspan="2" class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + dl([['Orders', String(v.orders)], ['Opened deferred', lvM0(v.open)], ['Added deferred', lvM0(v.added)], ['Total deferred', lvM0(v.open + v.added), 1]]) + '</td>'
+      + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + dl([['Labor', lvM0(v.labor)], ['On clock', String(v.clock)]]) + '</td></tr>';
   };
-  var t = '<table class="lv-st"><thead><tr><th>Store</th><th>Sales</th><th>Labor</th></tr></thead><tbody>'
-    + order.map(function(n){ var x = st.filter(function(y){ return y.name === n; })[0]; return x ? row(x) : ''; }).join('');
+  var vals = function(x){ var S = x.sales || {}; return { net: +S.net || 0, orders: (x.orders && x.orders.total) || 0, open: +S.catering_open || 0, added: +S.catering_new || 0, labor: +x.labor.total || 0, clock: x.on_the_clock || 0 }; };
+  var t = '<table class="lv-st"><colgroup><col style="width:28%"><col style="width:40%"><col style="width:32%"></colgroup><thead><tr><th>Store</th><th>Sales</th><th>Labor</th></tr></thead><tbody>'
+    + order.map(function(n){ var x = st.filter(function(y){ return y.name === n; })[0]; if(!x) return ''; if(x.error) return '<tr class="lvr1"><td>' + lvE(n.toUpperCase()) + '</td><td colspan="2" class="lv-na">Not available right now</td></tr>'; return block(n, n, vals(x)); }).join('');
   if(ok.length > 1){
-    var N = ok.reduce(function(a, x){ return a + (+x.sales.net || 0); }, 0), L = ok.reduce(function(a, x){ return a + (+x.labor.total || 0); }, 0), O = ok.reduce(function(a, x){ return a + (x.orders.total || 0); }, 0);
-    t += '<tr class="tot"><td>Both</td><td class="tap" onclick="lvPop(\'Both\',\'sales\')">' + lvM0(N) + '<small>' + O + ' orders</small></td><td class="tap" onclick="lvPop(\'Both\',\'labor\')">' + lvPct(L, N) + '<small>' + lvM(L) + '</small></td></tr>';
+    var B = { net: 0, orders: 0, open: 0, added: 0, labor: 0, clock: 0 };
+    ok.forEach(function(x){ var v = vals(x); Object.keys(B).forEach(function(k){ B[k] += v[k]; }); });
+    t += block('Both', 'Both', B);
   }
   t += '</tbody></table><div class="lv-tip">Tap any sales or labor number to see how the day built up</div>';
-  t += '<div class="lv-lines">' + ok.slice().sort(function(a, b){ return order.indexOf(a.name) - order.indexOf(b.name); }).map(function(x){ var S = x.sales, n = function(k){ return ' (' + (k || 0) + ')'; }; return '<b class="lvs">' + lvE(x.name) + '</b> · opened with <b>' + lvM0(S.catering_open || 0) + '</b>' + n(S.catering_open_count) + ' · came in today <b>' + lvM0(S.catering_new || 0) + '</b>' + n(S.catering_new_count) + ' · total <b>' + lvM0(S.catering_total) + '</b>' + n(S.catering_count) + ' · ' + lvM0(S.catering_counted) + ' counted · ' + (x.on_the_clock || 0) + ' on the clock'; }).join('<br>') + '</div>';
   return t;
 }
 function lvRows(name){ var x = (_liveData.stores || []).filter(function(y){ return y.name === name && !y.error; })[0]; return x ? (x.hourly || []) : []; }
