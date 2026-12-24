@@ -5263,7 +5263,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <!-- LIVE (sales + labor today, from Kitchen Magic; same PIN as Private) -->
 <div id="tab-live" class="lvfull" style="display:none">
-  <header class="lvbar"><img class="lvlogo" src="zazzos-logo.png" alt="Zazzo's"><div class="lvt"><div class="lvt1" id="lv-store" onclick="lvTap5()">LIVE</div><div class="lvt2">SALES &amp; LABOR</div></div><button type="button" class="lvhb" onclick="liveClose()">‹ Back</button><button type="button" class="lvhb" onclick="liveOpen()">↻ Refresh</button></header>
+  <header class="lvbar"><img class="lvlogo" src="zazzos-logo.png" alt="Zazzo's"><div class="lvt"><div class="lvt1" id="lv-store" onclick="lvTap5()">LIVE</div><div class="lvt2">SALES &amp; LABOR</div></div><button type="button" class="lvhb" onclick="liveClose()">‹ Back</button></header>
   <div id="live-lock" class="lvlockwrap">
     <div class="lvlock">
       <div class="lv-lead">LOCKED</div>
@@ -5403,7 +5403,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v3.0 · Dec 23';
+var LIVE_VER = 'Live v3.1 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5424,7 +5424,7 @@ var _liveSince = 0;
 // tap LIVE 5 times quickly = pull fresh numbers now (no app reload)
 var _lvTaps = [];
 function lvTap5(){ var n = Date.now(); _lvTaps = _lvTaps.filter(function(t){ return n - t < 3000; }); _lvTaps.push(n); if(_lvTaps.length >= 5){ _lvTaps = []; var t = document.getElementById('lv-store'); if(t) t.textContent = 'REFRESHING…'; liveFetch(true); } }
-function liveTick(){ if(document.hidden) return; if(Date.now() - _liveSince > 1200000){ liveStop(); var s = document.getElementById('live-sub'); if(s) s.textContent += ' · paused, tap Refresh'; return; } liveFetch(); }
+function liveTick(){ if(document.hidden) return; if(Date.now() - _liveSince > 1200000){ liveStop(); var s = document.getElementById('live-sub'); if(s) s.textContent += ' · paused'; return; } liveFetch(); }
 function liveTitle(){ var t = document.getElementById('lv-store'); if(t) t.textContent = 'LIVE'; }
 function liveClose(){ liveStop(); document.getElementById('tab-live').style.display = 'none'; if(typeof goHome === 'function') goHome(); else { var b = document.querySelector('.nav-btn'); if(b) b.click(); } }
 function liveStop(){ clearInterval(_liveTimer); _liveTimer = null; }
