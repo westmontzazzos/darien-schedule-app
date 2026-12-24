@@ -5392,7 +5392,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v2.5 · Dec 23';
+var LIVE_VER = 'Live v2.6 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5471,8 +5471,8 @@ function lvTable(j){
     + '<tr><td>Last hour</td>' + ds.map(function(x){ return cell(x, 'm60', '60'); }).join('') + '</tr>'
     + '</tbody></table>'
     + '<table class="lv-ot">' + head('Overdue tickets') + '<tbody>'
-    + '<tr><td>Overdue pickup <span class="lvs2">over 30 min</span></td>' + ds.map(function(x){ return cell(x, 'late_pickup', 'late-pickup', 1); }).join('') + '</tr>'
-    + '<tr><td>Overdue delivery <span class="lvs2">over 1 hour</span></td>' + ds.map(function(x){ return cell(x, 'late_delivery', 'late-delivery', 1); }).join('') + '</tr>'
+    + '<tr><td>Pickup</td>' + ds.map(function(x){ return cell(x, 'late_pickup', 'late-pickup', 1); }).join('') + '</tr>'
+    + '<tr><td>Delivery</td>' + ds.map(function(x){ return cell(x, 'late_delivery', 'late-delivery', 1); }).join('') + '</tr>'
     + '</tbody></table>';
   return t;
 }
