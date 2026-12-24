@@ -5416,7 +5416,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v3.7 · Dec 24';
+var LIVE_VER = 'Live v3.8 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5518,11 +5518,14 @@ function lvLYPop(store){
     c.forEach(function(r){ var k = key(r.from === '00:00' && r.to ? (r.to < '06:00' ? r.to : '06:00') : r.from); A[k] = (A[k] || 0) + (+r.net || 0); });
     y.forEach(function(r){ var k = key(r.from); B[k] = (B[k] || 0) + (+r.net || 0); });
   });
-  var ks = Object.keys(A).concat(Object.keys(B)).filter(function(k, i, a){ return a.indexOf(k) === i && ((A[k] || 0) || (B[k] || 0)); }).sort();
+  var all = Object.keys(A).concat(Object.keys(B)), ks = [];
+  for(var m = 0; m < 1440; m += 30){ var kk = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); if(all.indexOf(kk) >= 0 || (kk >= '09:00' && kk < '23:00')) ks.push(kk); }
+  var e30 = function(kk){ var m = (+kk.slice(0, 2)) * 60 + (+kk.slice(3)) + 30; return m >= 1440 ? '00:00' : String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  var LR = lvCollapse(ks.map(function(kk){ return { from: kk, to: e30(kk), a: A[kk], b: B[kk] }; }), function(r){ return !+r.a && !+r.b; });
   var ca = 0, cb = 0, t = '<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · ' + lvE(_liveDay ? 'DAY' : 'TODAY') + ' VS LY</div><div class="lvp-sub">LY = ' + lvE(lvDayLabel(_lyDay)) + ' · net sales by half hour</div>';
   t += '<table class="lvp ly5"><thead><tr><th>Time</th><th>' + (_liveDay ? 'Day' : 'Today') + '</th><th>LY</th><th>Tot.</th><th>LY tot.</th></tr></thead><tbody>'
-    + ks.map(function(k){ ca += A[k] || 0; cb += B[k] || 0; var hh = +k.slice(0, 2), mm = k.slice(3), e = new Date(2000, 0, 1, hh, +mm + 30);
-      return '<tr><td>' + lvHM(k) + '</td><td>' + (A[k] != null ? lvM0(A[k]) : '—') + '</td><td>' + (B[k] != null ? lvM0(B[k]) : '—') + '</td><td class="' + (ca >= cb ? 'up' : 'dn') + '">' + lvM0(ca) + '</td><td>' + lvM0(cb) + '</td></tr>'; }).join('')
+    + LR.map(function(x){ ca += +x.a || 0; cb += +x.b || 0;
+      return '<tr><td>' + lvHM(x.from) + (x._z ? '–' + lvHM(x.to) : '') + '</td><td>' + (x.a != null ? lvM0(x.a) : (x.from >= lvHMnow() && !_liveDay ? '' : '$0')) + '</td><td>' + (x.b != null ? lvM0(x.b) : '$0') + '</td><td class="' + (ca >= cb ? 'up' : 'dn') + '">' + lvM0(ca) + '</td><td>' + lvM0(cb) + '</td></tr>'; }).join('')
     + '</tbody></table>';
   lvShow(t);
 }
@@ -5676,10 +5679,16 @@ function lvProjPost(){
   fetch(LIVE_URL, { method: 'POST', headers: { 'x-live-pin': pin, 'content-type': 'application/json' }, body: sig }).catch(function(){ _lvProjSent = ''; });
 }
 setTimeout(function(){ lvProjPost(); }, 10000);
+// half hours from 9 am to 11 pm always show; outside that, a run of empty half hours collapses into one line
+function lvCollapse(arr, isEmpty){ var out = [];
+  arr.forEach(function(r){ var inDay = r.from >= '09:00' && r.from < '23:00', z = !r.now && !inDay && isEmpty(r), last = out[out.length - 1];
+    if(z && last && last._z){ last.to = r.to; ['cum_net','cum_labor','cum_proj','ca','cb'].forEach(function(f){ if(r[f] != null) last[f] = r[f]; }); }
+    else { var c = {}; for(var f in r) c[f] = r[f]; c._z = z; out.push(c); } });
+  return out; }
 function lvPop(store, what){
   var t = '', cols, rows;
   if(store !== 'Both'){
-    rows = lvRows(store);
+    rows = lvCollapse(lvRows(store), what === 'sales' ? function(r){ return !r.orders && !+r.net; } : function(r){ return !+r.labor && !+r.proj; });
     t = '<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · ' + (what === 'sales' ? 'SALES' : 'LABOR') + ' BY HALF HOUR</div>';
     if(!rows.length) t += '<div class="lvp-e">Half-hour notes are saved every :00 and :30 (started 8:30 am today). Rows show up after the next one.</div>';
     else t += '<table class="lvp' + (what === 'sales' ? ' sl' : ' lb') + '"><thead><tr><th>Time</th>' + (what === 'sales' ? '<th>#</th><th>Sales</th><th>Total</th>' : '<th>Labor</th><th>Proj.</th><th>Total</th>') + '</tr></thead><tbody>'
@@ -5690,12 +5699,13 @@ function lvPop(store, what){
   } else {
     var D = lvRows('Darien'), W = lvRows('Westmont'), keys = {}, k = function(r){ return r.from + '|' + (r.now ? 'now' : r.to); };
     D.concat(W).forEach(function(r){ keys[k(r)] = r; });
-    var ks = Object.keys(keys).sort();
     var f = what === 'sales' ? 'net' : 'labor', get = function(A, kk){ var r = A.filter(function(x){ return k(x) === kk; })[0]; return r ? +r[f] : 0; };
+    var BR = lvCollapse(Object.keys(keys).sort().map(function(kk){ return { from: keys[kk].from, to: keys[kk].to, now: keys[kk].now, d: get(D, kk), w: get(W, kk) }; }), function(r){ return !r.d && !r.w; });
+    var ks = BR;
     t = '<div class="lvp-h">BOTH STORES · ' + (what === 'sales' ? 'SALES' : 'LABOR') + ' BY HALF HOUR</div>';
     if(!ks.length) t += '<div class="lvp-e">Half-hour notes are saved every :00 and :30 (started 8:30 am today). Rows show up after the next one.</div>';
     else t += '<table class="lvp four"><thead><tr><th>Time</th><th>Darien</th><th>Westmont</th><th>Total</th></tr></thead><tbody>'
-      + ks.map(function(kk){ var d = get(D, kk), w = get(W, kk); return '<tr' + (keys[kk].now ? ' class="now"' : '') + '><td>' + lvSlot(keys[kk]) + '</td><td>' + lvM(d) + '</td><td>' + lvM(w) + '</td><td>' + lvM(d + w) + '</td></tr>'; }).join('') + '</tbody></table>';
+      + BR.map(function(x){ return '<tr' + (x.now ? ' class="now"' : '') + '><td>' + lvSlot(x) + '</td><td>' + lvM(x.d) + '</td><td>' + lvM(x.w) + '</td><td>' + lvM(x.d + x.w) + '</td></tr>'; }).join('') + '</tbody></table>';
   }
   lvShow(t);
 }
