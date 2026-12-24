@@ -5364,6 +5364,10 @@ document.addEventListener("DOMContentLoaded",function(){
 .lvdr{display:flex;justify-content:space-between;gap:8px;padding:2px 0;white-space:nowrap}.lv-st tr.lvr2 td:first-child .lvd{margin-left:auto;max-width:210px}.lv-st tr.lvr2 td:last-child{padding-left:14px}
 .lvdr span:last-child{font-family:'DM Mono',monospace;color:#111}
 .lvdr.sum{border-top:1px solid #ddd;margin-top:2px;padding-top:4px}
+.lvdr.lvvoid{cursor:pointer;margin-top:6px}.lvdr.lvvoid span{color:#E31010;text-decoration:underline;text-underline-offset:3px}.lvdr.lvvoid span:last-child{color:#E31010}
+.lvv{border-top:1px solid #eee;padding:10px 12px}.lvv-h{display:flex;justify-content:space-between;font:20px 'Bebas Neue',sans-serif;letter-spacing:.03em}
+.lvv-r{font:13px 'DM Sans',sans-serif;color:#E31010;margin:2px 0 6px}.lvv-store{background:#111;color:#fff;font:16px 'Bebas Neue',sans-serif;letter-spacing:.05em;padding:6px 12px}
+.lvv-p{font:12px/1.35 'DM Mono',monospace;background:#f7f7f5;border:1px solid #eee;border-radius:8px;padding:10px;margin:0;white-space:pre-wrap;overflow-x:auto}
 @media(max-width:400px){.lv-st tr.lvr1 td{font-size:24px}.lv-st td{padding-left:8px;padding-right:8px}.lvd{font-size:11px}}
 .lv-tip{font:12px 'DM Sans',sans-serif;color:#888;text-align:center;margin-bottom:12px}
 #lv-pop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(60px + env(safe-area-inset-top)) 12px 20px;z-index:5;overflow-y:auto}
@@ -5382,7 +5386,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v2.0 · Dec 23';
+var LIVE_VER = 'Live v2.1 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5437,14 +5441,14 @@ function lvTable(j){
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + lvM0(v.net) + '</td>'
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + lvPct(v.labor, v.net) + '</td></tr>'
       + '<tr class="lvr2' + (key === 'Both' ? ' tot' : '') + '">'
-      + '<td colspan="2" class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + dl([['Orders', String(v.orders)], ['Opened deferred', lvM0(v.open)], ['Added deferred', lvM0(v.added)], ['Total deferred', lvM0(v.open + v.added), 1]]) + '</td>'
+      + '<td colspan="2" class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + dl([['Orders', String(v.orders)], ['Opened deferred', lvM0(v.open)], ['Added deferred', lvM0(v.added)], ['Total deferred', lvM0(v.open + v.added), 1]]) + '<div class="lvdr lvvoid" onclick="event.stopPropagation();lvVoids(\'' + key + '\')"><span>Voids</span><span>' + v.voids + ' · ' + lvM0(v.voidAmt) + '</span></div>' + '</td>'
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + dl([['Labor', lvM0(v.labor)], ['On clock', String(v.clock)]]) + '</td></tr>';
   };
-  var vals = function(x){ var S = x.sales || {}; return { net: +S.net || 0, orders: (x.orders && x.orders.total) || 0, open: +S.catering_open || 0, added: +S.catering_new || 0, labor: +x.labor.total || 0, clock: x.on_the_clock || 0 }; };
+  var vals = function(x){ var S = x.sales || {}; return { net: +S.net || 0, orders: (x.orders && x.orders.total) || 0, open: +S.catering_open || 0, added: +S.catering_new || 0, labor: +x.labor.total || 0, clock: x.on_the_clock || 0, voids: (x.voids && x.voids.count) || 0, voidAmt: (x.voids && +x.voids.amount) || 0 }; };
   var t = '<table class="lv-st"><colgroup><col style="width:28%"><col style="width:40%"><col style="width:32%"></colgroup><thead><tr><th>Store</th><th>Sales</th><th>Labor</th></tr></thead><tbody>'
     + order.map(function(n){ var x = st.filter(function(y){ return y.name === n; })[0]; if(!x) return ''; if(x.error) return '<tr class="lvr1"><td>' + lvE(n.toUpperCase()) + '</td><td colspan="2" class="lv-na">Not available right now</td></tr>'; return block(n, n, vals(x)); }).join('');
   if(ok.length > 1){
-    var B = { net: 0, orders: 0, open: 0, added: 0, labor: 0, clock: 0 };
+    var B = { net: 0, orders: 0, open: 0, added: 0, labor: 0, clock: 0, voids: 0, voidAmt: 0 };
     ok.forEach(function(x){ var v = vals(x); Object.keys(B).forEach(function(k){ B[k] += v[k]; }); });
     t += block('Both', 'Both', B);
   }
@@ -5453,6 +5457,37 @@ function lvTable(j){
 }
 function lvRows(name){ var x = (_liveData.stores || []).filter(function(y){ return y.name === name && !y.error; })[0]; return x ? (x.hourly || []) : []; }
 function lvSlot(r){ return (r.from === '00:00' ? 'Open' : lvHM(r.from)) + '–' + (r.now ? 'now' : lvHM(r.to)); }
+function lvShow(t){ var o = document.getElementById('lv-pop'); if(!o){ o = document.createElement('div'); o.id = 'lv-pop'; o.addEventListener('click', function(e){ if(e.target === o || e.target.closest('.lvp-x')) o.remove(); }); document.getElementById('tab-live').appendChild(o); }
+  o.innerHTML = '<div class="lvp-card">' + t + '<button type="button" class="lv-btn lvp-x">Close</button></div>'; }
+// voided tickets with their full receipts, pulled only when tapped (never saved on the phone)
+function lvVoids(store){
+  var pin = livePin(); if(!pin) return;
+  var list = store === 'Both' ? ['Darien', 'Westmont'] : [store];
+  lvShow('<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · VOIDS TODAY</div><div class="lvp-e">Loading receipts…</div>');
+  var out = [], i = 0;
+  (function next(){
+    if(i >= list.length) return lvVoidsShow(store, out);
+    var n = list[i++];
+    fetch(LIVE_URL + '?voids=' + encodeURIComponent(n), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
+      .then(function(r){ return r.json(); }).then(function(j){ j.store = n; out.push(j); next(); })
+      .catch(function(){ out.push({ store: n, error: 'net' }); next(); });
+  })();
+}
+function lvVoidsShow(store, res){
+  var t = '<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · VOIDS TODAY</div>';
+  res.forEach(function(j){
+    if(res.length > 1) t += '<div class="lvv-store">' + lvE(j.store.toUpperCase()) + '</div>';
+    if(j.error === 'not_granted') { t += '<div class="lvp-e">Kitchen Magic hasn’t turned on void receipts yet. Ask Phil for voided-receipt access.</div>'; return; }
+    if(j.error) { t += '<div class="lvp-e">Couldn’t load voids. Try again in a minute.</div>'; return; }
+    if(!(j.tickets || []).length) { t += '<div class="lvp-e">No voids today.</div>'; return; }
+    j.tickets.forEach(function(v){
+      t += '<div class="lvv"><div class="lvv-h"><span>#' + lvE(v.ticket) + '</span><span>' + lvM(v.amount) + '</span></div>'
+        + '<div class="lvv-r">' + lvE(v.reason || 'No reason entered') + '</div>'
+        + (v.receipt ? '<pre class="lvv-p">' + lvE(String(v.receipt).replace(/\r/g, '')) + '</pre>' : '<div class="lvp-e">No receipt for this ticket.</div>') + '</div>';
+    });
+  });
+  lvShow(t);
+}
 function lvPop(store, what){
   var t = '', cols, rows;
   if(store !== 'Both'){
