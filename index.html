@@ -5376,7 +5376,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v1.8 · Dec 23';
+var LIVE_VER = 'Live v1.9 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5448,7 +5448,7 @@ function lvPop(store, what){
     rows = lvRows(store);
     t = '<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · ' + (what === 'sales' ? 'SALES' : 'LABOR') + ' BY HALF HOUR</div>';
     if(!rows.length) t += '<div class="lvp-e">Half-hour notes are saved every :00 and :30 (started 8:30 am today). Rows show up after the next one.</div>';
-    else t += '<table class="lvp' + (what === 'sales' ? ' sl' : '') + '"><thead><tr><th>Time</th>' + (what === 'sales' ? '<th>#</th><th>Sales</th><th>So far</th>' : '<th>Labor</th><th>So far</th><th>%</th>') + '</tr></thead><tbody>'
+    else t += '<table class="lvp' + (what === 'sales' ? ' sl' : '') + '"><thead><tr><th>Time</th>' + (what === 'sales' ? '<th>#</th><th>Sales</th><th>Total</th>' : '<th>Labor</th><th>Total</th><th>%</th>') + '</tr></thead><tbody>'
       + rows.map(function(r){ return '<tr' + (r.now ? ' class="now"' : '') + '><td>' + lvSlot(r) + '</td>' + (what === 'sales'
         ? '<td>' + r.orders + '</td><td>' + lvM(r.net) + '</td><td>' + lvM0(r.cum_net) + '</td>'
         : '<td>' + lvM(r.labor) + '</td><td>' + lvM0(r.cum_labor) + '</td><td>' + lvPct(r.cum_labor, r.cum_net) + '</td>') + '</tr>'; }).join('') + '</tbody></table>';
