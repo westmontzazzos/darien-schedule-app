@@ -5364,6 +5364,12 @@ document.addEventListener("DOMContentLoaded",function(){
 .lvdr{display:flex;justify-content:space-between;gap:8px;padding:2px 0;white-space:nowrap}.lv-st tr.lvr2 td:first-child .lvd{margin-left:auto;max-width:210px}.lv-st tr.lvr2 td:last-child{padding-left:14px}
 .lvdr span:last-child{font-family:'DM Mono',monospace;color:#111}
 .lvdr.sum{border-top:1px solid #ddd;margin-top:2px;padding-top:4px}
+.lv-ot{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #e3e3e3;border-radius:14px;overflow:hidden;margin:4px 0 14px}
+.lv-ot th{background:#111;color:#fff;font:20px 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 12px;text-align:right}.lv-ot th:first-child{text-align:left}
+.lv-ot td{padding:10px 12px;border-top:1px solid #eee;text-align:right;font:24px/1 'Bebas Neue',sans-serif;color:#111}
+.lv-ot td:first-child{text-align:left;font:14px 'DM Sans',sans-serif;color:#333}.lvs2{display:block;font-size:11px;color:#999;margin-top:2px}
+.lv-ot td.tap{cursor:pointer;color:#E31010}.lv-ot td.tap:active{background:#fff4f4}.lv-ot td.late{background:#E31010;color:#fff}
+.lvv-r.ok{color:#666}
 .lvdr.lvvoid{cursor:pointer;margin-top:6px}.lvdr.lvvoid span{color:#E31010;text-decoration:underline;text-underline-offset:3px}.lvdr.lvvoid span:last-child{color:#E31010}
 .lvv{border-top:1px solid #eee;padding:10px 12px}.lvv-h{display:flex;justify-content:space-between;font:20px 'Bebas Neue',sans-serif;letter-spacing:.03em}
 .lvv-r{font:13px 'DM Sans',sans-serif;color:#E31010;margin:2px 0 6px}.lvv-store{background:#111;color:#fff;font:16px 'Bebas Neue',sans-serif;letter-spacing:.05em;padding:6px 12px}
@@ -5386,7 +5392,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v2.3 · Dec 23';
+var LIVE_VER = 'Live v2.4 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5456,7 +5462,38 @@ function lvTable(j){
     t += block('Both', 'Both', B);
   }
   t += '</tbody></table><div class="lv-tip">Tap any sales or labor number to see how the day built up</div>';
+  // OPEN TICKETS: per store, tap a number for those receipts
+  var ds = order.map(function(n){ return st.filter(function(y){ return y.name === n && !y.error; })[0] || null; });
+  var cell = function(x, k, win, red){ if(!x || !x.open_tickets) return '<td class="lv-na">—</td>'; var v = x.open_tickets[k] || 0; return '<td class="tap' + (red && v ? ' late' : '') + '" onclick="lvOpen(\'' + x.name + '\',\'' + win + '\')">' + v + '</td>'; };
+  t += '<table class="lv-ot"><thead><tr><th>Open tickets</th>' + order.map(function(n){ return '<th>' + lvE(n) + '</th>'; }).join('') + '</tr></thead><tbody>'
+    + '<tr><td>Open now</td>' + ds.map(function(x){ return cell(x, 'now', 'all'); }).join('') + '</tr>'
+    + '<tr><td>Last 15 min</td>' + ds.map(function(x){ return cell(x, 'm15', '15'); }).join('') + '</tr>'
+    + '<tr><td>Last hour</td>' + ds.map(function(x){ return cell(x, 'm60', '60'); }).join('') + '</tr>'
+    + '<tr><td>Overdue <span class="lvs2">pickup 30m · delivery 1h</span></td>' + ds.map(function(x){ return cell(x, 'late', 'late', 1); }).join('') + '</tr>'
+    + '</tbody></table>';
   return t;
+}
+// receipts of open tickets, pulled only when tapped (never saved on the phone)
+function lvOpen(store, win){
+  var pin = livePin(); if(!pin) return;
+  var title = lvE(store.toUpperCase()) + ' · ' + (win === 'late' ? 'OVERDUE' : win === 'all' ? 'OPEN NOW' : win === '15' ? 'LAST 15 MIN' : 'LAST HOUR');
+  lvShow('<div class="lvp-h">' + title + '</div><div class="lvp-e">Loading tickets…</div>');
+  fetch(LIVE_URL + '?open=' + encodeURIComponent(store) + '&win=' + (win === 'all' ? '0' : win), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      var h = '<div class="lvp-h">' + title + '</div>';
+      if(j.error === 'not_granted') h += '<div class="lvp-e">Kitchen Magic hasn’t turned on open tickets.</div>';
+      else if(j.error) h += '<div class="lvp-e">Couldn’t load tickets. Try again in a minute.</div>';
+      else if(!(j.tickets || []).length) h += '<div class="lvp-e">No tickets.</div>';
+      else j.tickets.forEach(function(v){
+        var m = v.mins == null ? '' : (v.mins < 60 ? Math.round(v.mins) + ' min' : Math.floor(v.mins / 60) + ' hr ' + Math.round(v.mins % 60) + ' min');
+        h += '<div class="lvv"><div class="lvv-h"><span>#' + lvE(v.ticket) + ' · ' + lvE(v.type || v.group || '') + '</span><span>' + lvM(v.net) + '</span></div>'
+          + '<div class="lvv-r' + (win === 'late' ? '' : ' ok') + '">' + (m ? m + ' ago' : 'Time unknown') + '</div>'
+          + (v.receipt ? '<pre class="lvv-p">' + lvE(String(v.receipt).replace(/\r/g, '')) + '</pre>' : '') + '</div>';
+      });
+      lvShow(h);
+    })
+    .catch(function(){ lvShow('<div class="lvp-h">' + title + '</div><div class="lvp-e">Couldn’t load tickets. Try again in a minute.</div>'); });
 }
 function lvRows(name){ var x = (_liveData.stores || []).filter(function(y){ return y.name === name && !y.error; })[0]; return x ? (x.hourly || []) : []; }
 function lvSlot(r){ return (r.from === '00:00' ? 'Open' : lvHM(r.from)) + '–' + (r.now ? 'now' : lvHM(r.to)); }
