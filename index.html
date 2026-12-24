@@ -5370,6 +5370,7 @@ document.addEventListener("DOMContentLoaded",function(){
 .lv-ot td:first-child{text-align:left;font:14px 'DM Sans',sans-serif;color:#333}.lvs2{display:block;font-size:11px;color:#999;margin-top:2px}
 .lv-ot td.tap{cursor:pointer;color:#E31010}.lv-ot td.tap:active{background:#fff4f4}.lv-ot td.late{background:#E31010;color:#fff}
 .lvv-r.ok{color:#666}
+.lvx{font:11px 'DM Mono',monospace;color:#888}.lvx.under{color:#1E8449}.lvx.over{color:#E31010}.lvp.lb td,.lvp.lb th{padding-left:5px;padding-right:5px}
 .tk{font:15px/1.4 'DM Sans',sans-serif;color:#111;display:grid;gap:10px;margin-top:4px}
 .tk-tag{justify-self:start;font-weight:800;font-size:12px;padding:3px 7px;border-radius:5px;background:#f1f1f1;color:#333}
 .tk-tag.Delivery{background:#fde7e7;color:#E31010}.tk-tag.Pickup{background:#e8eef6;color:#2b4c7e}.tk-tag.Dine-in{background:#e9f3ec;color:#1E8449}
@@ -5403,7 +5404,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v3.1 · Dec 23';
+var LIVE_VER = 'Live v3.2 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5448,7 +5449,7 @@ function liveFetch(fresh){
   var pin = livePin(); if(!pin) return;
   fetch(LIVE_URL + (fresh ? '?fresh=1' : ''), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
     .then(function(r){ if(r.status === 401){ liveLockAgain(); throw 0; } if(r.status === 429){ return r.json().then(function(j){ liveLockAgain(j.message || 'Locked. Try again later.'); throw 0; }); } return r.json(); })
-    .then(function(j){ _liveData = j; liveRender(); liveTitle(); })
+    .then(function(j){ _liveData = j; liveRender(); liveTitle(); lvProjPost(); })
     .catch(function(e){ if(e !== 0){ var b = document.getElementById('live-body'); if(!_liveData) b.innerHTML = '<div class="lv-empty">Couldn’t reach the live feed. Tap Refresh.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button>'; } });
 }
 var _liveDet = false, _liveHr = false;
@@ -5558,16 +5559,52 @@ function lvVoidsShow(store, res){
   });
   lvShow(t);
 }
+// actual minus projected, after the total: under = (−$24) green, over = ($24) red
+function lvDiff(a, p){ if(p == null) return ''; var d = Math.round(a - p); if(!d) return ' <small class="lvx">($0)</small>'; return ' <small class="lvx ' + (d < 0 ? 'under' : 'over') + '">(' + (d < 0 ? '−$' + (-d).toLocaleString('en-US') : '$' + d.toLocaleString('en-US')) + ')</small>'; }
+// PROJECTED LABOR: wages per half hour for each day of this week, from this app's schedule, with the Heat Map's rates
+// (kitchen at each person's rate, front of house at the role rate, salaried and drivers left out). Numbers only go to the server.
+function lvProjWeek(){
+  try {
+    if(typeof allWeeks === 'undefined' || !allWeeks.length) return null;
+    var w = allWeeks[currentWeekIdx]; if(!w || !w.week_start) return null;
+    var st0 = new Date(w.week_start + 'T00:00:00'), today = new Date(); today.setHours(0,0,0,0);
+    var off = Math.round((today - st0) / 86400000); if(off < 0 || off > 6) return null;   // only the week that holds today
+    var sal = function(n){ return (typeof SALARY_ROSTER !== 'undefined' && SALARY_ROSTER[n]) || (typeof SALARIED_EMPLOYEES !== 'undefined' && SALARIED_EMPLOYEES[n]); };
+    var rate = function(n){ return typeof getEffectiveHourlyRate === 'function' ? (+getEffectiveHourlyRate(n) || 9) : (+RATES[n] || 9); };
+    if(typeof syncRatesFromRoster === 'function') try { syncRatesFromRoster(); } catch(e){}
+    var BOH = [MANAGERS, PIZZA, KITCHEN, PREP, BUS, DISH];
+    var FOH = [[SERVERS, 9, 'servers'], [BARTENDERS, 9, 'bartenders'], [CASHIERS, 15, 'cashiers'], [HOSTS, 15, 'hosts']];
+    var days = [];
+    for(var di = 0; di < 7; di++){
+      var slots = []; for(var k = 0; k < 48; k++) slots.push(0);
+      var add = function(sh, rt){ if(!sh || sh.st == null || sh.en == null) return; var a = sh.st * 60, b = Math.min(sh.en, 24) * 60; for(var k = 0; k < 48; k++){ var lo = Math.max(a, k * 30), hi = Math.min(b, k * 30 + 30); if(hi > lo) slots[k] += rt * (hi - lo) / 60; } };
+      BOH.forEach(function(sec){ Object.keys(sec || {}).forEach(function(n){ if(sal(n)) return; add(parseBOHHours((sec[n] || [])[di], di), rate(n)); }); });
+      FOH.forEach(function(f){ Object.keys(f[0] || {}).forEach(function(n){ if(sal(n)) return; add(parseFOHHours((f[0][n] || [])[di], di, f[2]), f[1]); }); });
+      var d = new Date(st0); d.setDate(st0.getDate() + di);
+      days.push({ date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), slots: slots.map(function(x){ return Math.round(x * 100) / 100; }) });
+    }
+    return { store: liveDefaultView(), week_start: w.week_start, days: days };
+  } catch(e){ return null; }
+}
+var _lvProjSent = '';
+function lvProjPost(){
+  var pin = livePin(); if(!pin) return;
+  var b = lvProjWeek(); if(!b) return;
+  var sig = JSON.stringify(b); if(sig === _lvProjSent) return; _lvProjSent = sig;
+  fetch(LIVE_URL, { method: 'POST', headers: { 'x-live-pin': pin, 'content-type': 'application/json' }, body: sig }).catch(function(){ _lvProjSent = ''; });
+}
+setTimeout(function(){ lvProjPost(); }, 10000);
 function lvPop(store, what){
   var t = '', cols, rows;
   if(store !== 'Both'){
     rows = lvRows(store);
     t = '<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · ' + (what === 'sales' ? 'SALES' : 'LABOR') + ' BY HALF HOUR</div>';
     if(!rows.length) t += '<div class="lvp-e">Half-hour notes are saved every :00 and :30 (started 8:30 am today). Rows show up after the next one.</div>';
-    else t += '<table class="lvp' + (what === 'sales' ? ' sl' : '') + '"><thead><tr><th>Time</th>' + (what === 'sales' ? '<th>#</th><th>Sales</th><th>Total</th>' : '<th>Labor</th><th>Total</th><th>%</th>') + '</tr></thead><tbody>'
+    else t += '<table class="lvp' + (what === 'sales' ? ' sl' : ' lb') + '"><thead><tr><th>Time</th>' + (what === 'sales' ? '<th>#</th><th>Sales</th><th>Total</th>' : '<th>Labor</th><th>Proj.</th><th>Total</th>') + '</tr></thead><tbody>'
       + rows.map(function(r){ return '<tr' + (r.now ? ' class="now"' : '') + '><td>' + lvSlot(r) + '</td>' + (what === 'sales'
         ? '<td>' + r.orders + '</td><td>' + lvM(r.net) + '</td><td>' + lvM0(r.cum_net) + '</td>'
-        : '<td>' + lvM(r.labor) + '</td><td>' + lvM0(r.cum_labor) + '</td><td>' + lvPct(r.cum_labor, r.cum_net) + '</td>') + '</tr>'; }).join('') + '</tbody></table>';
+        : '<td>' + lvM0(r.labor) + ' <small class="lvx">(' + (r.net > 0 ? Math.round(r.labor / r.net * 100) + '%' : '—') + ')</small></td><td>' + (r.proj != null ? lvM0(r.proj) : '—') + '</td><td>' + lvM0(r.cum_labor) + lvDiff(r.cum_labor, r.cum_proj) + '</td>') + '</tr>'; }).join('') + '</tbody></table>'
+      + (what === 'labor' && !rows.some(function(r){ return r.proj != null; }) ? '<div class="lvp-e">No projected labor yet for ' + lvE(store) + ' today. It shows up once someone opens Live in the ' + lvE(store) + ' app.</div>' : '');
   } else {
     var D = lvRows('Darien'), W = lvRows('Westmont'), keys = {}, k = function(r){ return r.from + '|' + (r.now ? 'now' : r.to); };
     D.concat(W).forEach(function(r){ keys[k(r)] = r; });
