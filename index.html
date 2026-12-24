@@ -5405,7 +5405,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v3.3 · Dec 24';
+var LIVE_VER = 'Live v3.4 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5482,7 +5482,7 @@ function lvTable(j){
     t += block('Both', 'Both', B);
   }
   t += '</tbody></table><div class="lv-tip">Tap any sales or labor number to see how the day built up</div>';
-  if(j.past) return t;
+  if(j.past) return t + lvReg(j);
   // OPEN TICKETS: per store, tap a number for those receipts
   var ds = order.map(function(n){ return st.filter(function(y){ return y.name === n && !y.error; })[0] || null; });
   var cell = function(x, k, win, red){ if(!x || !x.open_tickets) return '<td class="lv-na">—</td>'; var v = x.open_tickets[k] || 0; return '<td class="tap' + (red && v ? ' late' : '') + '" onclick="lvOpen(\'' + x.name + '\',\'' + win + '\')">' + v + '</td>'; };
@@ -5497,6 +5497,22 @@ function lvTable(j){
     + '<tr><td>Dine-in</td>' + ds.map(function(x){ return cell(x, 'late_dinein', 'late-dinein', 1); }).join('') + '</tr>'
     + '</tbody></table>';
   return t;
+}
+// REGISTER TOTALS (past days only): every number the register sent in that day's file, both stores side by side, nothing added or taken out
+function lvReg(j){
+  var rows = {}, keys = [];
+  var add = function(n, label, v){ if(!rows[label]){ rows[label] = {}; keys.push(label); } rows[label][n] = v; };
+  var walk = function(n, path, v){
+    if(v == null) return;
+    if(Array.isArray(v)){ v.forEach(function(x, i){ walk(n, path.concat(x && typeof x === 'object' ? String(x.name || x.label || x.type || x.order_type_name || x.order_type || x.group || x.category || x.code || i + 1) : String(i + 1)), x); }); return; }
+    if(typeof v === 'object'){ Object.keys(v).forEach(function(k){ if(!path.length && /^(labor|store|business_date)$/.test(k)) return; walk(n, path.concat(k), v[k]); }); return; }
+    add(n, path.join(' · ').replace(/_/g, ' '), v);
+  };
+  var names = ['Darien', 'Westmont'];
+  names.forEach(function(n){ var x = (j.stores || []).filter(function(y){ return y.name === n; })[0]; if(x && x.register) walk(n, [], x.register); });
+  if(!keys.length) return '';
+  return '<table class="lv-ot lv-reg" style="table-layout:fixed"><thead><tr><th>Register totals</th>' + names.map(function(n){ return '<th>' + n + '</th>'; }).join('') + '</tr></thead><tbody>'
+    + keys.map(function(k){ return '<tr><td style="font-size:13px;overflow-wrap:anywhere">' + lvE(k) + '</td>' + names.map(function(n){ var v = rows[k][n]; return '<td style="font:500 13px \'DM Mono\',ui-monospace,monospace;color:#111;overflow-wrap:anywhere">' + (v == null ? '—' : lvE(String(v))) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
 }
 // receipts of open tickets, pulled only when tapped (never saved on the phone)
 function lvOpen(store, win){
