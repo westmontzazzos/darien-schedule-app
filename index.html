@@ -5371,6 +5371,16 @@ document.addEventListener("DOMContentLoaded",function(){
 .lv-ot td:first-child{text-align:left;font:14px 'DM Sans',sans-serif;color:#333}.lvs2{display:block;font-size:11px;color:#999;margin-top:2px}
 .lv-ot td.tap{cursor:pointer;color:#E31010}.lv-ot td.tap:active{background:#fff4f4}.lv-ot td.late{background:#E31010;color:#fff}
 .lvv-r.ok{color:#666}
+.lv-mode{display:flex;margin:10px 0 6px;border:1px solid #111;border-radius:10px;overflow:hidden}.lv-mode button{flex:1;height:46px;border:0;background:#fff;font:24px 'Bebas Neue',sans-serif;letter-spacing:.08em;color:#111;cursor:pointer}.lv-mode button.on{background:#E31010;color:#fff}
+.ly-pick{display:flex;gap:8px;margin:6px 0}.ly-pick button{flex:1;height:40px;border:1px solid #ddd;border-radius:9px;background:#fff;font:600 14px 'DM Sans',sans-serif;color:#333;cursor:pointer}.ly-pick button.on{border-color:#E31010;color:#E31010;background:#fff4f4}
+.ly-day{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px;font:14px 'DM Sans',sans-serif;color:#555}.ly-day input{font:15px 'DM Sans',sans-serif;padding:7px 10px;border:1px solid #ddd;border-radius:9px;background:#fff}
+.ly-cmp{text-align:center;font:20px 'Bebas Neue',sans-serif;letter-spacing:.04em;margin:4px 0 8px}.ly-cmp span{color:#999;margin:0 6px}
+.ly-t{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #e3e3e3;border-radius:14px;overflow:hidden;margin-bottom:12px}
+.ly-t th{background:#111;color:#fff;font:18px 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:9px 10px;text-align:right}.ly-t th:first-child{text-align:left}
+.ly-t td{padding:7px 10px;text-align:right;font:14px 'DM Mono',monospace;color:#111;border-top:1px solid #f1f1f1}.ly-t td:first-child{text-align:left;font:13px 'DM Sans',sans-serif;color:#666}
+.ly-t tr.ly-h td{font:22px 'Bebas Neue',sans-serif;color:#111;background:#faf9f6;border-top:1px solid #e3e3e3;cursor:pointer;text-align:left}.ly-t tr.ly-h small{font:11px 'DM Sans',sans-serif;color:#E31010;margin-left:6px;letter-spacing:0}
+.ly-t td.up,.lvp td.up{color:#1E8449}.ly-t td.dn,.lvp td.dn{color:#E31010}.ly-t tr.ly-p td{font-weight:600;color:#111}.ly-t tr.ly-p small{font-weight:400;color:#888}
+.lvp-sub{font:12px 'DM Sans',sans-serif;color:#666;padding:6px 12px;background:#faf9f6}.lvp.ly5 td,.lvp.ly5 th{padding-left:4px;padding-right:4px;font-size:12px}
 .lv-day{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0}.lv-day span{font:22px 'Bebas Neue',sans-serif;letter-spacing:.04em;color:#111}.lv-day button{width:52px;height:40px;border-radius:10px;border:1px solid #ddd;background:#fff;font:600 22px 'DM Sans',sans-serif;color:#E31010;cursor:pointer}.lv-day button:disabled{color:#ccc;cursor:default}
 .lvx{font:11px 'DM Mono',monospace;color:#888}.lvx.under{color:#1E8449}.lvx.over{color:#E31010}.lvp.lb td,.lvp.lb th{padding-left:5px;padding-right:5px}
 .tk{font:15px/1.4 'DM Sans',sans-serif;color:#111;display:grid;gap:10px;margin-top:4px}
@@ -5406,7 +5416,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v3.6 · Dec 24';
+var LIVE_VER = 'Live v3.7 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5451,9 +5461,71 @@ function liveLockAgain(msg){
 var _liveDay = null;
 function lvToday(){ return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date()); }
 function lvShift(d, n){ var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
-function lvGoDay(n){ var base = _liveDay || lvToday(), d = lvShift(base, n); _liveDay = d >= lvToday() ? null : d; _liveData = null; _liveDet = false; liveRender(); liveFetch(); }
+function lvGoDay(n){ var base = _liveDay || lvToday(), d = lvShift(base, n); _liveDay = d >= lvToday() ? null : d; _liveData = null; _liveDet = false; if(_lvMode === 'ly' && _lyKind !== 'pick'){ _lyDay = lvLYFor(_lyKind); lvLYFetch(); } liveRender(); liveFetch(); }
 function lvDayLabel(d){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
 function lvDayNav(){ return '<div class="lv-day"><button type="button" onclick="lvGoDay(-1)" aria-label="Day before">‹</button><span>' + (_liveDay ? lvDayLabel(_liveDay) : 'Today') + '</span><button type="button" onclick="lvGoDay(1)" aria-label="Next day"' + (_liveDay ? '' : ' disabled') + '>›</button></div>'; }
+// LY: compare the day on screen (today or a saved day) to another saved day. Default: same weekday a year ago (364 days back).
+var _lvMode = 'live', _lyKind = 'wk', _lyDay = null, _lyData = null;
+function lvBase(){ return _liveDay || lvToday(); }
+function lvLYFor(kind){ var b = lvBase();
+  if(kind === 'date'){ var d = (+b.slice(0, 4) - 1) + b.slice(4), t = new Date(d + 'T12:00:00Z'); return t.toISOString().slice(0, 10) === d ? d : lvShift(b, -365); }
+  return lvShift(b, -364); }
+function lvModeBar(){ return '<div class="lv-mode"><button type="button" class="' + (_lvMode === 'live' ? 'on' : '') + '" onclick="lvSetMode(\'live\')">LIVE</button><button type="button" class="' + (_lvMode === 'ly' ? 'on' : '') + '" onclick="lvSetMode(\'ly\')">LY</button></div>'; }
+function lvSetMode(m){ _lvMode = m; if(m === 'ly' && (_lyKind !== 'pick' || !_lyDay)){ _lyDay = lvLYFor(_lyKind); lvLYFetch(); } liveRender(); }
+function lvLYPick(kind, d){ if(kind === 'pick' && !d) return; _lyKind = kind; _lyDay = kind === 'pick' ? d : lvLYFor(kind); lvLYFetch(); liveRender(); }
+function lvLYFetch(){ var pin = livePin(); if(!pin || !_lyDay) return; var want = _lyDay; _lyData = null;
+  fetch(LIVE_URL + '?day=' + want, { headers: { 'x-live-pin': pin }, cache: 'no-store' }).then(function(r){ return r.json(); })
+    .then(function(j){ if(want === _lyDay){ _lyData = j; liveRender(); } }).catch(function(){ if(want === _lyDay){ _lyData = { error: true }; liveRender(); } }); }
+function lyVals(x){ var S = (x && x.sales) || {}; return { total: S.total != null ? +S.total : (+S.net || 0), net: +S.net || 0, labor: x && x.labor ? +x.labor.total || 0 : 0, orders: (x && x.orders && x.orders.total) || 0, rows: (x && x.hourly) || [], rate: +S.tax_rate || 0 }; }
+function lySum(a, b){ return { total: a.total + b.total, net: a.net + b.net, labor: a.labor + b.labor, orders: a.orders + b.orders }; }
+function lvHMnow(){ return new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()); }
+// on pace: today's sales so far, scaled by how much of LY's day was done by this time
+function lyPace(c, l){ if(_liveDay || !l.rows.length || !l.net) return null; var hm = lvHMnow(), cum = 0;
+  l.rows.forEach(function(r){ if((r.to || '') <= hm && r.to !== '00:00') cum = r.cum_net; });
+  if(cum < 50) return null; var netPace = c.net * l.net / cum; return c.net > 0 ? netPace * (c.total / c.net) : netPace; }
+function lvDayShort(d){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }) + " '" + d.slice(2, 4); }
+function lvLY(j){
+  var t = '<div class="ly-pick"><button type="button" class="' + (_lyKind === 'wk' ? 'on' : '') + '" onclick="lvLYPick(\'wk\')">Same weekday</button><button type="button" class="' + (_lyKind === 'date' ? 'on' : '') + '" onclick="lvLYPick(\'date\')">Same date</button></div>'
+    + '<div class="ly-day"><span>Compare to</span><input type="date" value="' + (_lyDay || '') + '" onchange="lvLYPick(\'pick\', this.value)"></div>'
+    + '<div class="ly-cmp">' + lvE(_liveDay ? lvDayShort(_liveDay) : 'Today') + ' <span>vs</span> ' + lvE(_lyDay ? lvDayShort(_lyDay) : '') + '</div>';
+  var L = _lyData;
+  if(!L) return t + '<div class="lv-empty">Loading…</div>';
+  if(L.error || !(L.stores || []).some(function(x){ return !x.error; })) return t + '<div class="lv-warn">Nothing saved for ' + lvE(lvDayLabel(_lyDay)) + '. The store may have been closed that day.</div>';
+  var order = ['Darien', 'Westmont'], C = {}, Y = {};
+  order.forEach(function(n){ C[n] = lyVals((j.stores || []).filter(function(x){ return x.name === n && !x.error; })[0]); Y[n] = lyVals((L.stores || []).filter(function(x){ return x.name === n && !x.error; })[0]); });
+  var diff = function(a, b){ var d = Math.round(a - b); return '<td class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '+' : '−') + '$' + Math.abs(d).toLocaleString('en-US') + '</td>'; };
+  var block = function(key, c, y, pace){
+    return '<tr class="ly-h"><td colspan="4" class="tap" onclick="lvLYPop(\'' + key + '\')">' + lvE(key.toUpperCase()) + ' <small>tap for half hours</small></td></tr>'
+      + '<tr><td>Sales</td><td>' + lvM0(c.total) + '</td><td>' + lvM0(y.total) + '</td>' + diff(c.total, y.total) + '</tr>'
+      + '<tr><td>Net</td><td>' + lvM0(c.net) + '</td><td>' + lvM0(y.net) + '</td>' + diff(c.net, y.net) + '</tr>'
+      + '<tr><td>Labor</td><td>' + lvPct(c.labor, c.net) + '</td><td>' + lvPct(y.labor, y.net) + '</td><td></td></tr>'
+      + '<tr><td>Orders</td><td>' + c.orders + '</td><td>' + y.orders + '</td><td class="' + (c.orders >= y.orders ? 'up' : 'dn') + '">' + (c.orders >= y.orders ? '+' : '−') + Math.abs(c.orders - y.orders) + '</td></tr>'
+      + (pace != null ? '<tr class="ly-p"><td>On pace</td><td colspan="3">' + lvM0(pace) + ' <small>vs ' + lvM0(y.total) + ' LY</small></td></tr>' : '');
+  };
+  var h = '<table class="ly-t"><thead><tr><th></th><th>' + lvE(_liveDay ? 'Day' : 'Today') + '</th><th>LY</th><th>+/−</th></tr></thead><tbody>', pc = {};
+  order.forEach(function(n){ pc[n] = lyPace(C[n], Y[n]); h += block(n, C[n], Y[n], pc[n]); });
+  var pb = pc.Darien != null && pc.Westmont != null ? pc.Darien + pc.Westmont : null;
+  h += block('Both', lySum(C.Darien, C.Westmont), lySum(Y.Darien, Y.Westmont), pb) + '</tbody></table>';
+  return t + h + (_liveDay ? '' : '<div class="lv-tip">Today is still running. LY is the whole day; "On pace" is where today ends if it keeps LY’s pattern.</div>');
+}
+// half hours side by side: Time | Today | LY | Today total | LY total (net sales)
+function lvLYPop(store){
+  var names = store === 'Both' ? ['Darien', 'Westmont'] : [store], A = {}, B = {};
+  var key = function(hm){ var m = (+hm.slice(0, 2)) * 60 + (+hm.slice(3, 5)); m = Math.floor(m / 30) * 30; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  names.forEach(function(n){
+    var c = ((_liveData.stores || []).filter(function(x){ return x.name === n && !x.error; })[0] || {}).hourly || [];
+    var y = (((_lyData || {}).stores || []).filter(function(x){ return x.name === n && !x.error; })[0] || {}).hourly || [];
+    c.forEach(function(r){ var k = key(r.from === '00:00' && r.to ? (r.to < '06:00' ? r.to : '06:00') : r.from); A[k] = (A[k] || 0) + (+r.net || 0); });
+    y.forEach(function(r){ var k = key(r.from); B[k] = (B[k] || 0) + (+r.net || 0); });
+  });
+  var ks = Object.keys(A).concat(Object.keys(B)).filter(function(k, i, a){ return a.indexOf(k) === i && ((A[k] || 0) || (B[k] || 0)); }).sort();
+  var ca = 0, cb = 0, t = '<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · ' + lvE(_liveDay ? 'DAY' : 'TODAY') + ' VS LY</div><div class="lvp-sub">LY = ' + lvE(lvDayLabel(_lyDay)) + ' · net sales by half hour</div>';
+  t += '<table class="lvp ly5"><thead><tr><th>Time</th><th>' + (_liveDay ? 'Day' : 'Today') + '</th><th>LY</th><th>Tot.</th><th>LY tot.</th></tr></thead><tbody>'
+    + ks.map(function(k){ ca += A[k] || 0; cb += B[k] || 0; var hh = +k.slice(0, 2), mm = k.slice(3), e = new Date(2000, 0, 1, hh, +mm + 30);
+      return '<tr><td>' + lvHM(k) + '</td><td>' + (A[k] != null ? lvM0(A[k]) : '—') + '</td><td>' + (B[k] != null ? lvM0(B[k]) : '—') + '</td><td class="' + (ca >= cb ? 'up' : 'dn') + '">' + lvM0(ca) + '</td><td>' + lvM0(cb) + '</td></tr>'; }).join('')
+    + '</tbody></table>';
+  lvShow(t);
+}
 function liveFetch(fresh){
   var pin = livePin(); if(!pin) return;
   fetch(LIVE_URL + (_liveDay ? '?day=' + _liveDay : (fresh ? '?fresh=1' : '')), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
@@ -5665,9 +5737,10 @@ function lvSum(stores){
 function liveRender(){
   liveTitle();
   var body = document.getElementById('live-body'), j = _liveData;
-  if(!j){ body.innerHTML = lvDayNav() + '<div class="lv-empty">Loading…</div>'; return; }
+  if(!j){ body.innerHTML = lvDayNav() + lvModeBar() + '<div class="lv-empty">Loading…</div>'; return; }
+  if(_lvMode === 'ly'){ document.getElementById('live-sub').textContent = 'LY · compare to another day'; body.innerHTML = lvDayNav() + lvModeBar() + lvLY(j) + '<div class="lv-ver">' + LIVE_VER + '</div>'; return; }
   if(j.past){ document.getElementById('live-sub').textContent = 'Saved day · from the register’s end of day';
-    body.innerHTML = lvDayNav() + (j.stores.every(function(x){ return x.error; }) ? '<div class="lv-warn">Nothing saved for ' + lvE(lvDayLabel(j.day)) + ' yet. A day saves within an hour of the store’s end of day.</div>' : lvTable(j)) + '<div class="lv-ver">' + LIVE_VER + '</div>'; return; }
+    body.innerHTML = lvDayNav() + lvModeBar() + (j.stores.every(function(x){ return x.error; }) ? '<div class="lv-warn">Nothing saved for ' + lvE(lvDayLabel(j.day)) + ' yet. A day saves within an hour of the store’s end of day.</div>' : lvTable(j)) + '<div class="lv-ver">' + LIVE_VER + '</div>'; return; }
   var s = _liveView === 'Both' ? lvSum(j.stores) : j.stores.filter(function(x){ return x.name === _liveView; })[0];
   var h = '';
   if(_liveDet && (!s || s.error)){ body.innerHTML = '<div class="lv-warn">Live data for ' + lvE(_liveView) + ' isn’t available right now' + (s && s.error && s.error.status ? ' (' + lvE(s.error.status) + ')' : '') + '.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button><div class="lv-ver">' + LIVE_VER + '</div>'; return; }
@@ -5675,7 +5748,7 @@ function liveRender(){
   document.getElementById('live-sub').textContent = 'Sales & labor today · updated ' + (got == null ? '—' : got <= 0 ? 'just now' : got + ' min ago');
   if(up != null && up > 10) h += '<div class="lv-warn">The register hasn’t sent data in ' + up + ' minutes. These numbers may be behind.</div>';
   // STORE TABLE: Store | Sales | Labor. Tap a number = how the day built up, by half hour
-  h += lvDayNav() + lvTable(j);
+  h += lvDayNav() + lvModeBar() + lvTable(j);
   h += '<button type="button" class="lv-btn" onclick="_liveDet=!_liveDet;liveRender()">' + (_liveDet ? 'Hide details ▴' : 'Show details ▾') + '</button>';
   if(_liveDet) h += '<div class="lv-seg" id="lv-seg"><button type="button" data-lv="Westmont">Westmont</button><button type="button" data-lv="Darien">Darien</button><button type="button" data-lv="Both">Both</button></div>';
   if(!_liveDet){ h += '<div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>'; body.innerHTML = h; return; }
