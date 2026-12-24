@@ -5403,7 +5403,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v2.7 · Dec 23';
+var LIVE_VER = 'Live v2.8 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5536,7 +5536,7 @@ function lvTk(rc){
   var h = '<div class="tk">';
   if(rc.type) h += '<span class="tk-tag ' + lvE(rc.type) + '">' + lvE(rc.type) + '</span>';
   if((rc.head || []).length) h += '<div class="tk-hd">' + rc.head.map(function(l){ return '<div>' + lvE(l) + '</div>'; }).join('') + '</div>';
-  h += '<table class="tk-t">' + (rc.items || []).map(function(i){ return '<tr><td class="n">' + (i.qty != null ? i.qty : '') + '</td><td><b>' + lvE(i.name || '') + '</b>' + (i.more ? ' ' + lvE(i.more) : '') + ((i.mods || []).length ? '<small>' + i.mods.map(lvE).join('<br>') + '</small>' : '') + (i.note ? '<small>' + lvE(i.note) + '</small>' : '') + '</td><td class="m">' + (i.price != null ? m(i.price) : '') + '</td></tr>'; }).join('') + '</table>';
+  h += '<table class="tk-t">' + (rc.items || []).map(function(i){ return '<tr><td class="n">' + (i.qty != null ? i.qty : '') + '</td><td><b>' + lvE(i.name || '') + '</b>' + ((i.parts || []).length ? '<small>' + i.parts.map(lvE).join('<br>') + '</small>' : (i.more ? ' ' + lvE(i.more) : '') + ((i.mods || []).length ? '<small>' + i.mods.map(lvE).join('<br>') + '</small>' : '')) + (i.note ? '<small>' + lvE(i.note) + '</small>' : '') + '</td><td class="m">' + (i.price != null ? m(i.price) : '') + '</td></tr>'; }).join('') + '</table>';
   var c = rc.charges || [];
   if(c.length) h += '<div class="tk-ch">' + c.map(function(x, k){ var last = k === c.length - 1; return '<div class="tk-i' + (last ? ' tot' : '') + '">' + (last ? '<b>' + lvE(x[0]) + '</b>' : '<span>' + lvE(x[0]) + '</span>') + '<span class="m">' + m(+x[1] || 0) + '</span></div>'; }).join('') + '</div>';
   if((rc.foot || []).length) h += '<div class="tk-ft">' + rc.foot.map(function(l){ return '<div>' + lvE(l) + '</div>'; }).join('') + '</div>';
