@@ -5403,7 +5403,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v2.8 · Dec 23';
+var LIVE_VER = 'Live v2.9 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5484,6 +5484,7 @@ function lvTable(j){
     + '<table class="lv-ot">' + head('Overdue tickets') + '<tbody>'
     + '<tr><td>Pickup</td>' + ds.map(function(x){ return cell(x, 'late_pickup', 'late-pickup', 1); }).join('') + '</tr>'
     + '<tr><td>Delivery</td>' + ds.map(function(x){ return cell(x, 'late_delivery', 'late-delivery', 1); }).join('') + '</tr>'
+    + '<tr><td>Dine-in</td>' + ds.map(function(x){ return cell(x, 'late_dinein', 'late-dinein', 1); }).join('') + '</tr>'
     + '</tbody></table>';
   return t;
 }
@@ -5491,7 +5492,7 @@ function lvTable(j){
 function lvOpen(store, win){
   var pin = livePin(); if(!pin) return;
   var g = win.indexOf('late-') === 0 ? win.slice(5) : ''; if(g) win = 'late';
-  var title = lvE(store.toUpperCase()) + ' · ' + (win === 'late' ? 'OVERDUE ' + g.toUpperCase() : win === 'all' ? 'OPEN NOW' : win === '15' ? 'LAST 15 MIN' : 'LAST HOUR');
+  var title = lvE(store.toUpperCase()) + ' · ' + (win === 'late' ? 'OVERDUE ' + (g === 'dinein' ? 'DINE-IN' : g.toUpperCase()) : win === 'all' ? 'OPEN NOW' : win === '15' ? 'LAST 15 MIN' : 'LAST HOUR');
   lvShow('<div class="lvp-h">' + title + '</div><div class="lvp-e">Loading tickets…</div>');
   fetch(LIVE_URL + '?open=' + encodeURIComponent(store) + '&win=' + (win === 'all' ? '0' : win) + (g ? '&g=' + g : ''), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
     .then(function(r){ return r.json(); })
