@@ -5371,8 +5371,8 @@ document.addEventListener("DOMContentLoaded",function(){
 @media(max-width:400px){.lv-st tr.lvr1 td{font-size:24px}.lv-st td{padding-left:8px;padding-right:8px}.lvd{font-size:11px}}
 .lv-tip{font:12px 'DM Sans',sans-serif;color:#888;text-align:center;margin-bottom:12px}
 #lv-pop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(60px + env(safe-area-inset-top)) 12px 20px;z-index:5;overflow-y:auto}
-.lvp-card{background:#fff;border-radius:14px;overflow:hidden;width:100%;max-width:460px}
-.lvp-h{background:#E31010;color:#fff;font:20px 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 12px}
+.lvp-card{background:#fff;border-radius:14px;overflow-y:auto;width:100%;max-width:460px;max-height:calc(100vh - 90px - env(safe-area-inset-top));max-height:calc(100dvh - 90px - env(safe-area-inset-top))}
+.lvp-h{background:#E31010;color:#fff;font:20px 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 12px;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px}.lvp-hx{order:2;margin-left:auto;background:#fff;color:#E31010;border:0;border-radius:8px;font:600 14px 'DM Sans',sans-serif;padding:7px 14px;cursor:pointer;flex:none}#lv-pop{align-items:flex-start}.lv-row.lvvoid{cursor:pointer}.lv-row.lvvoid>span:first-child{color:#E31010;text-decoration:underline;text-underline-offset:3px}
 .lvp{width:100%;border-collapse:collapse;font:13px 'DM Mono',monospace}
 .lvp.sl th:nth-child(2),.lvp.sl td:nth-child(2){text-align:center;width:28px;padding-left:2px;padding-right:2px}.lvp.sl th:nth-child(3),.lvp.sl td:nth-child(3){padding-left:14px}.lvp.sl th:last-child,.lvp.sl td:last-child{padding-left:14px;padding-right:12px}.lv-lines b.lvs{color:#111}.lvp.four{font-size:11.5px}.lvp.four td,.lvp.four th{padding:8px 4px}
 .lvp th{background:#111;color:#fff;font:600 11px 'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:8px 6px;text-align:right}
@@ -5386,7 +5386,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v2.1 · Dec 23';
+var LIVE_VER = 'Live v2.2 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5441,7 +5441,7 @@ function lvTable(j){
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + lvM0(v.net) + '</td>'
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + lvPct(v.labor, v.net) + '</td></tr>'
       + '<tr class="lvr2' + (key === 'Both' ? ' tot' : '') + '">'
-      + '<td colspan="2" class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + dl([['Orders', String(v.orders)], ['Opened deferred', lvM0(v.open)], ['Added deferred', lvM0(v.added)], ['Total deferred', lvM0(v.open + v.added), 1]]) + '<div class="lvdr lvvoid" onclick="event.stopPropagation();lvVoids(\'' + key + '\')"><span>Voids</span><span>' + v.voids + ' · ' + lvM0(v.voidAmt) + '</span></div>' + '</td>'
+      + '<td colspan="2" class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + dl([['Orders', String(v.orders)], ['Opened deferred', lvM0(v.open)], ['Added deferred', lvM0(v.added)], ['Total deferred', lvM0(v.open + v.added), 1]]) + '</td>'
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + dl([['Labor', lvM0(v.labor)], ['On clock', String(v.clock)]]) + '</td></tr>';
   };
   var vals = function(x){ var S = x.sales || {}; return { net: +S.net || 0, orders: (x.orders && x.orders.total) || 0, open: +S.catering_open || 0, added: +S.catering_new || 0, labor: +x.labor.total || 0, clock: x.on_the_clock || 0, voids: (x.voids && x.voids.count) || 0, voidAmt: (x.voids && +x.voids.amount) || 0 }; };
@@ -5458,7 +5458,7 @@ function lvTable(j){
 function lvRows(name){ var x = (_liveData.stores || []).filter(function(y){ return y.name === name && !y.error; })[0]; return x ? (x.hourly || []) : []; }
 function lvSlot(r){ return (r.from === '00:00' ? 'Open' : lvHM(r.from)) + '–' + (r.now ? 'now' : lvHM(r.to)); }
 function lvShow(t){ var o = document.getElementById('lv-pop'); if(!o){ o = document.createElement('div'); o.id = 'lv-pop'; o.addEventListener('click', function(e){ if(e.target === o || e.target.closest('.lvp-x')) o.remove(); }); document.getElementById('tab-live').appendChild(o); }
-  o.innerHTML = '<div class="lvp-card">' + t + '<button type="button" class="lv-btn lvp-x">Close</button></div>'; }
+  o.innerHTML = '<div class="lvp-card">' + t.replace('<div class="lvp-h">', '<div class="lvp-h"><button type="button" class="lvp-x lvp-hx">Close</button>') + '<button type="button" class="lv-btn lvp-x">Close</button></div>'; }
 // voided tickets with their full receipts, pulled only when tapped (never saved on the phone)
 function lvVoids(store){
   var pin = livePin(); if(!pin) return;
@@ -5508,8 +5508,7 @@ function lvPop(store, what){
     else t += '<table class="lvp four"><thead><tr><th>Time</th><th>Darien</th><th>Westmont</th><th>Total</th></tr></thead><tbody>'
       + ks.map(function(kk){ var d = get(D, kk), w = get(W, kk); return '<tr' + (keys[kk].now ? ' class="now"' : '') + '><td>' + lvSlot(keys[kk]) + '</td><td>' + lvM(d) + '</td><td>' + lvM(w) + '</td><td>' + lvM(d + w) + '</td></tr>'; }).join('') + '</tbody></table>';
   }
-  var o = document.getElementById('lv-pop'); if(!o){ o = document.createElement('div'); o.id = 'lv-pop'; o.addEventListener('click', function(e){ if(e.target === o || e.target.closest('.lvp-x')) o.remove(); }); document.getElementById('tab-live').appendChild(o); }
-  o.innerHTML = '<div class="lvp-card">' + t + '<button type="button" class="lv-btn lvp-x">Close</button></div>';
+  lvShow(t);
 }
 // half-hour table, like SpeedLine's Hourly Labor vs Sales: time, orders, net, labor, labor % so far
 function lvHourly(s){
@@ -5572,7 +5571,7 @@ function liveRender(){
     + '<div class="lv-row"><span>Dine-in</span><span class="v">' + (di.total || 0) + ' <span class="s">· ' + (di.open || 0) + ' open</span></span></div>'
     + '<div class="lv-row"><span>Third-party</span><span class="v">' + (tp.total || 0) + ' <span class="s">· ' + (tp.open || 0) + ' open</span></span></div>'
     + (O.unassigned ? '<div class="lv-row"><span>Other</span><span class="v">' + O.unassigned + '</span></span></div>' : '')
-    + '<div class="lv-row"><span>Voids</span><span class="v">' + (s.voids.count || 0) + ' <span class="s">· ' + lvM(s.voids.amount) + '</span></span></div>'
+    + '<div class="lv-row lvvoid" onclick="lvVoids(_liveView)"><span>Voids <span class="s">· tap for receipts</span></span><span class="v">' + (s.voids.count || 0) + ' <span class="s">· ' + lvM(s.voids.amount) + '</span></span></div>'
     + '</div><div class="lv-note">Net sales = subtotal + delivery charges, before tax and tips. Catering is counted at each order’s time' + (Math.abs(s.sales.net - s.sales.km_net) >= 0.01 ? ' (the register shows ' + lvM(s.sales.km_net) + ')' : '') + '.</div></div>';
   // LABOR
   h += '<div class="lv-card"><div class="lv-head">LABOR<small>' + (s.on_the_clock || 0) + ' on the clock</small></div>'
