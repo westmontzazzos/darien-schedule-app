@@ -5403,7 +5403,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v2.9 · Dec 23';
+var LIVE_VER = 'Live v3.0 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5421,9 +5421,9 @@ function liveOpen(){
 }
 // asks every 2 min only while the screen is visible; stops on its own after 20 min (tap Refresh to keep going)
 var _liveSince = 0;
-// tap LIVE 5 times quickly = reload the whole app (gets the newest version)
+// tap LIVE 5 times quickly = pull fresh numbers now (no app reload)
 var _lvTaps = [];
-function lvTap5(){ var n = Date.now(); _lvTaps = _lvTaps.filter(function(t){ return n - t < 3000; }); _lvTaps.push(n); if(_lvTaps.length >= 5){ _lvTaps = []; var t = document.getElementById('lv-store'); if(t) t.textContent = 'RELOADING…'; setTimeout(function(){ location.reload(); }, 150); } }
+function lvTap5(){ var n = Date.now(); _lvTaps = _lvTaps.filter(function(t){ return n - t < 3000; }); _lvTaps.push(n); if(_lvTaps.length >= 5){ _lvTaps = []; var t = document.getElementById('lv-store'); if(t) t.textContent = 'REFRESHING…'; liveFetch(true); } }
 function liveTick(){ if(document.hidden) return; if(Date.now() - _liveSince > 1200000){ liveStop(); var s = document.getElementById('live-sub'); if(s) s.textContent += ' · paused, tap Refresh'; return; } liveFetch(); }
 function liveTitle(){ var t = document.getElementById('lv-store'); if(t) t.textContent = 'LIVE'; }
 function liveClose(){ liveStop(); document.getElementById('tab-live').style.display = 'none'; if(typeof goHome === 'function') goHome(); else { var b = document.querySelector('.nav-btn'); if(b) b.click(); } }
@@ -5444,11 +5444,11 @@ function liveLockAgain(msg){
   document.getElementById('live-content').style.display = 'none';
   var e = document.getElementById('live-pin-error'); e.textContent = msg || 'Incorrect PIN. Try again.'; e.style.display = 'block';
 }
-function liveFetch(){
+function liveFetch(fresh){
   var pin = livePin(); if(!pin) return;
-  fetch(LIVE_URL, { headers: { 'x-live-pin': pin }, cache: 'no-store' })
+  fetch(LIVE_URL + (fresh ? '?fresh=1' : ''), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
     .then(function(r){ if(r.status === 401){ liveLockAgain(); throw 0; } if(r.status === 429){ return r.json().then(function(j){ liveLockAgain(j.message || 'Locked. Try again later.'); throw 0; }); } return r.json(); })
-    .then(function(j){ _liveData = j; liveRender(); })
+    .then(function(j){ _liveData = j; liveRender(); liveTitle(); })
     .catch(function(e){ if(e !== 0){ var b = document.getElementById('live-body'); if(!_liveData) b.innerHTML = '<div class="lv-empty">Couldn’t reach the live feed. Tap Refresh.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button>'; } });
 }
 var _liveDet = false, _liveHr = false;
