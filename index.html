@@ -5392,7 +5392,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v2.4 · Dec 23';
+var LIVE_VER = 'Live v2.5 · Dec 23';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5465,20 +5465,24 @@ function lvTable(j){
   // OPEN TICKETS: per store, tap a number for those receipts
   var ds = order.map(function(n){ return st.filter(function(y){ return y.name === n && !y.error; })[0] || null; });
   var cell = function(x, k, win, red){ if(!x || !x.open_tickets) return '<td class="lv-na">—</td>'; var v = x.open_tickets[k] || 0; return '<td class="tap' + (red && v ? ' late' : '') + '" onclick="lvOpen(\'' + x.name + '\',\'' + win + '\')">' + v + '</td>'; };
-  t += '<table class="lv-ot"><thead><tr><th>Open tickets</th>' + order.map(function(n){ return '<th>' + lvE(n) + '</th>'; }).join('') + '</tr></thead><tbody>'
-    + '<tr><td>Open now</td>' + ds.map(function(x){ return cell(x, 'now', 'all'); }).join('') + '</tr>'
+  var head = function(label){ return '<thead><tr><th>' + label + '</th>' + order.map(function(n){ return '<th>' + lvE(n) + '</th>'; }).join('') + '</tr></thead>'; };
+  t += '<table class="lv-ot">' + head('Open tickets') + '<tbody>'
     + '<tr><td>Last 15 min</td>' + ds.map(function(x){ return cell(x, 'm15', '15'); }).join('') + '</tr>'
     + '<tr><td>Last hour</td>' + ds.map(function(x){ return cell(x, 'm60', '60'); }).join('') + '</tr>'
-    + '<tr><td>Overdue <span class="lvs2">pickup 30m · delivery 1h</span></td>' + ds.map(function(x){ return cell(x, 'late', 'late', 1); }).join('') + '</tr>'
+    + '</tbody></table>'
+    + '<table class="lv-ot">' + head('Overdue tickets') + '<tbody>'
+    + '<tr><td>Overdue pickup <span class="lvs2">over 30 min</span></td>' + ds.map(function(x){ return cell(x, 'late_pickup', 'late-pickup', 1); }).join('') + '</tr>'
+    + '<tr><td>Overdue delivery <span class="lvs2">over 1 hour</span></td>' + ds.map(function(x){ return cell(x, 'late_delivery', 'late-delivery', 1); }).join('') + '</tr>'
     + '</tbody></table>';
   return t;
 }
 // receipts of open tickets, pulled only when tapped (never saved on the phone)
 function lvOpen(store, win){
   var pin = livePin(); if(!pin) return;
-  var title = lvE(store.toUpperCase()) + ' · ' + (win === 'late' ? 'OVERDUE' : win === 'all' ? 'OPEN NOW' : win === '15' ? 'LAST 15 MIN' : 'LAST HOUR');
+  var g = win.indexOf('late-') === 0 ? win.slice(5) : ''; if(g) win = 'late';
+  var title = lvE(store.toUpperCase()) + ' · ' + (win === 'late' ? 'OVERDUE ' + g.toUpperCase() : win === 'all' ? 'OPEN NOW' : win === '15' ? 'LAST 15 MIN' : 'LAST HOUR');
   lvShow('<div class="lvp-h">' + title + '</div><div class="lvp-e">Loading tickets…</div>');
-  fetch(LIVE_URL + '?open=' + encodeURIComponent(store) + '&win=' + (win === 'all' ? '0' : win), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
+  fetch(LIVE_URL + '?open=' + encodeURIComponent(store) + '&win=' + (win === 'all' ? '0' : win) + (g ? '&g=' + g : ''), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
     .then(function(r){ return r.json(); })
     .then(function(j){
       var h = '<div class="lvp-h">' + title + '</div>';
