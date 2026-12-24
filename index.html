@@ -5370,6 +5370,7 @@ document.addEventListener("DOMContentLoaded",function(){
 .lv-ot td:first-child{text-align:left;font:14px 'DM Sans',sans-serif;color:#333}.lvs2{display:block;font-size:11px;color:#999;margin-top:2px}
 .lv-ot td.tap{cursor:pointer;color:#E31010}.lv-ot td.tap:active{background:#fff4f4}.lv-ot td.late{background:#E31010;color:#fff}
 .lvv-r.ok{color:#666}
+.lv-day{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0}.lv-day span{font:22px 'Bebas Neue',sans-serif;letter-spacing:.04em;color:#111}.lv-day button{width:52px;height:40px;border-radius:10px;border:1px solid #ddd;background:#fff;font:600 22px 'DM Sans',sans-serif;color:#E31010;cursor:pointer}.lv-day button:disabled{color:#ccc;cursor:default}
 .lvx{font:11px 'DM Mono',monospace;color:#888}.lvx.under{color:#1E8449}.lvx.over{color:#E31010}.lvp.lb td,.lvp.lb th{padding-left:5px;padding-right:5px}
 .tk{font:15px/1.4 'DM Sans',sans-serif;color:#111;display:grid;gap:10px;margin-top:4px}
 .tk-tag{justify-self:start;font-weight:800;font-size:12px;padding:3px 7px;border-radius:5px;background:#f1f1f1;color:#333}
@@ -5404,7 +5405,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v3.2 · Dec 23';
+var LIVE_VER = 'Live v3.3 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5425,7 +5426,7 @@ var _liveSince = 0;
 // tap LIVE 5 times quickly = pull fresh numbers now (no app reload)
 var _lvTaps = [];
 function lvTap5(){ var n = Date.now(); _lvTaps = _lvTaps.filter(function(t){ return n - t < 3000; }); _lvTaps.push(n); if(_lvTaps.length >= 5){ _lvTaps = []; var t = document.getElementById('lv-store'); if(t) t.textContent = 'REFRESHING…'; liveFetch(true); } }
-function liveTick(){ if(document.hidden) return; if(Date.now() - _liveSince > 1200000){ liveStop(); var s = document.getElementById('live-sub'); if(s) s.textContent += ' · paused'; return; } liveFetch(); }
+function liveTick(){ if(document.hidden || _liveDay) return; if(Date.now() - _liveSince > 1200000){ liveStop(); var s = document.getElementById('live-sub'); if(s) s.textContent += ' · paused'; return; } liveFetch(); }
 function liveTitle(){ var t = document.getElementById('lv-store'); if(t) t.textContent = 'LIVE'; }
 function liveClose(){ liveStop(); document.getElementById('tab-live').style.display = 'none'; if(typeof goHome === 'function') goHome(); else { var b = document.querySelector('.nav-btn'); if(b) b.click(); } }
 function liveStop(){ clearInterval(_liveTimer); _liveTimer = null; }
@@ -5445,9 +5446,16 @@ function liveLockAgain(msg){
   document.getElementById('live-content').style.display = 'none';
   var e = document.getElementById('live-pin-error'); e.textContent = msg || 'Incorrect PIN. Try again.'; e.style.display = 'block';
 }
+// LOOK BACK: _liveDay = a saved day (YYYY-MM-DD), null = today
+var _liveDay = null;
+function lvToday(){ return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date()); }
+function lvShift(d, n){ var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+function lvGoDay(n){ var base = _liveDay || lvToday(), d = lvShift(base, n); _liveDay = d >= lvToday() ? null : d; _liveData = null; _liveDet = false; liveRender(); liveFetch(); }
+function lvDayLabel(d){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
+function lvDayNav(){ return '<div class="lv-day"><button type="button" onclick="lvGoDay(-1)" aria-label="Day before">‹</button><span>' + (_liveDay ? lvDayLabel(_liveDay) : 'Today') + '</span><button type="button" onclick="lvGoDay(1)" aria-label="Next day"' + (_liveDay ? '' : ' disabled') + '>›</button></div>'; }
 function liveFetch(fresh){
   var pin = livePin(); if(!pin) return;
-  fetch(LIVE_URL + (fresh ? '?fresh=1' : ''), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
+  fetch(LIVE_URL + (_liveDay ? '?day=' + _liveDay : (fresh ? '?fresh=1' : '')), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
     .then(function(r){ if(r.status === 401){ liveLockAgain(); throw 0; } if(r.status === 429){ return r.json().then(function(j){ liveLockAgain(j.message || 'Locked. Try again later.'); throw 0; }); } return r.json(); })
     .then(function(j){ _liveData = j; liveRender(); liveTitle(); lvProjPost(); })
     .catch(function(e){ if(e !== 0){ var b = document.getElementById('live-body'); if(!_liveData) b.innerHTML = '<div class="lv-empty">Couldn’t reach the live feed. Tap Refresh.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button>'; } });
@@ -5463,7 +5471,7 @@ function lvTable(j){
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + lvPct(v.labor, v.net) + '</td></tr>'
       + '<tr class="lvr2' + (key === 'Both' ? ' tot' : '') + '">'
       + '<td colspan="2" class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + dl([['Orders', String(v.orders)], ['Opened deferred', lvM0(v.open)], ['Added deferred', lvM0(v.added)], ['Total deferred', lvM0(v.open + v.added), 1]]) + '</td>'
-      + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + dl([['Labor', lvM0(v.labor)], ['On clock', String(v.clock)]]) + '</td></tr>';
+      + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + dl(j.past ? [['Labor', lvM0(v.labor)]] : [['Labor', lvM0(v.labor)], ['On clock', String(v.clock)]]) + '</td></tr>';
   };
   var vals = function(x){ var S = x.sales || {}; return { net: +S.net || 0, orders: (x.orders && x.orders.total) || 0, open: +S.catering_open || 0, added: +S.catering_new || 0, labor: +x.labor.total || 0, clock: x.on_the_clock || 0, voids: (x.voids && x.voids.count) || 0, voidAmt: (x.voids && +x.voids.amount) || 0 }; };
   var t = '<table class="lv-st"><colgroup><col style="width:28%"><col style="width:40%"><col style="width:32%"></colgroup><thead><tr><th>Store</th><th>Sales</th><th>Labor</th></tr></thead><tbody>'
@@ -5474,6 +5482,7 @@ function lvTable(j){
     t += block('Both', 'Both', B);
   }
   t += '</tbody></table><div class="lv-tip">Tap any sales or labor number to see how the day built up</div>';
+  if(j.past) return t;
   // OPEN TICKETS: per store, tap a number for those receipts
   var ds = order.map(function(n){ return st.filter(function(y){ return y.name === n && !y.error; })[0] || null; });
   var cell = function(x, k, win, red){ if(!x || !x.open_tickets) return '<td class="lv-na">—</td>'; var v = x.open_tickets[k] || 0; return '<td class="tap' + (red && v ? ' late' : '') + '" onclick="lvOpen(\'' + x.name + '\',\'' + win + '\')">' + v + '</td>'; };
@@ -5655,7 +5664,9 @@ function lvSum(stores){
 function liveRender(){
   liveTitle();
   var body = document.getElementById('live-body'), j = _liveData;
-  if(!j){ body.innerHTML = '<div class="lv-empty">Loading…</div>'; return; }
+  if(!j){ body.innerHTML = lvDayNav() + '<div class="lv-empty">Loading…</div>'; return; }
+  if(j.past){ document.getElementById('live-sub').textContent = 'Saved day · from the register’s end of day';
+    body.innerHTML = lvDayNav() + (j.stores.every(function(x){ return x.error; }) ? '<div class="lv-warn">Nothing saved for ' + lvE(lvDayLabel(j.day)) + ' yet. A day saves within an hour of the store’s end of day.</div>' : lvTable(j)) + '<div class="lv-ver">' + LIVE_VER + '</div>'; return; }
   var s = _liveView === 'Both' ? lvSum(j.stores) : j.stores.filter(function(x){ return x.name === _liveView; })[0];
   var h = '';
   if(_liveDet && (!s || s.error)){ body.innerHTML = '<div class="lv-warn">Live data for ' + lvE(_liveView) + ' isn’t available right now' + (s && s.error && s.error.status ? ' (' + lvE(s.error.status) + ')' : '') + '.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button><div class="lv-ver">' + LIVE_VER + '</div>'; return; }
@@ -5663,7 +5674,7 @@ function liveRender(){
   document.getElementById('live-sub').textContent = 'Sales & labor today · updated ' + (got == null ? '—' : got <= 0 ? 'just now' : got + ' min ago');
   if(up != null && up > 10) h += '<div class="lv-warn">The register hasn’t sent data in ' + up + ' minutes. These numbers may be behind.</div>';
   // STORE TABLE: Store | Sales | Labor. Tap a number = how the day built up, by half hour
-  h += lvTable(j);
+  h += lvDayNav() + lvTable(j);
   h += '<button type="button" class="lv-btn" onclick="_liveDet=!_liveDet;liveRender()">' + (_liveDet ? 'Hide details ▴' : 'Show details ▾') + '</button>';
   if(_liveDet) h += '<div class="lv-seg" id="lv-seg"><button type="button" data-lv="Westmont">Westmont</button><button type="button" data-lv="Darien">Darien</button><button type="button" data-lv="Both">Both</button></div>';
   if(!_liveDet){ h += '<div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>'; body.innerHTML = h; return; }
