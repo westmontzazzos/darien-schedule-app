@@ -5416,7 +5416,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v3.8 · Dec 24';
+var LIVE_VER = 'Live v3.9 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5461,7 +5461,7 @@ function liveLockAgain(msg){
 var _liveDay = null;
 function lvToday(){ return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date()); }
 function lvShift(d, n){ var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
-function lvGoDay(n){ var base = _liveDay || lvToday(), d = lvShift(base, n); _liveDay = d >= lvToday() ? null : d; _liveData = null; _liveDet = false; if(_lvMode === 'ly' && _lyKind !== 'pick'){ _lyDay = lvLYFor(_lyKind); lvLYFetch(); } liveRender(); liveFetch(); }
+function lvGoDay(n){ var base = _liveDay || lvToday(), d = lvShift(base, n); _liveDay = d >= lvToday() ? null : d; if(!_liveDay && _lvMode === 'day') _lvMode = 'live'; if(_liveDay && _lvMode === 'live') _lvMode = 'day'; _liveData = null; _liveDet = false; if(_lvMode === 'ly' && _lyKind !== 'pick'){ _lyDay = lvLYFor(_lyKind); lvLYFetch(); } liveRender(); liveFetch(); }
 function lvDayLabel(d){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
 function lvDayNav(){ return '<div class="lv-day"><button type="button" onclick="lvGoDay(-1)" aria-label="Day before">‹</button><span>' + (_liveDay ? lvDayLabel(_liveDay) : 'Today') + '</span><button type="button" onclick="lvGoDay(1)" aria-label="Next day"' + (_liveDay ? '' : ' disabled') + '>›</button></div>'; }
 // LY: compare the day on screen (today or a saved day) to another saved day. Default: same weekday a year ago (364 days back).
@@ -5470,8 +5470,15 @@ function lvBase(){ return _liveDay || lvToday(); }
 function lvLYFor(kind){ var b = lvBase();
   if(kind === 'date'){ var d = (+b.slice(0, 4) - 1) + b.slice(4), t = new Date(d + 'T12:00:00Z'); return t.toISOString().slice(0, 10) === d ? d : lvShift(b, -365); }
   return lvShift(b, -364); }
-function lvModeBar(){ return '<div class="lv-mode"><button type="button" class="' + (_lvMode === 'live' ? 'on' : '') + '" onclick="lvSetMode(\'live\')">LIVE</button><button type="button" class="' + (_lvMode === 'ly' ? 'on' : '') + '" onclick="lvSetMode(\'ly\')">LY</button></div>'; }
-function lvSetMode(m){ _lvMode = m; if(m === 'ly' && (_lyKind !== 'pick' || !_lyDay)){ _lyDay = lvLYFor(_lyKind); lvLYFetch(); } liveRender(); }
+function lvModeBar(){ var b = function(m, l){ return '<button type="button" class="' + (_lvMode === m ? 'on' : '') + '" onclick="lvSetMode(\'' + m + '\')">' + l + '</button>'; };
+  return '<div class="lv-mode">' + b('live', 'LIVE') + b('ly', 'LY') + b('day', 'DAY') + '</div>' + (_lvMode === 'day' ? lvDayPick() : ''); }
+// DAY: pick any saved day and see its sales
+function lvDayPick(){ return '<div class="ly-day"><span>Pick a day</span><input type="date" value="' + (_liveDay || '') + '" max="' + lvShift(lvToday(), -1) + '" onchange="lvPickDay(this.value)"></div>'; }
+function lvPickDay(d){ if(!d) return; _liveDay = d >= lvToday() ? null : d; if(!_liveDay) _lvMode = 'live'; _liveData = null; _liveDet = false; liveRender(); liveFetch(); }
+function lvSetMode(m){
+  if(m === 'live'){ _lvMode = 'live'; if(_liveDay){ _liveDay = null; _liveData = null; _liveDet = false; liveRender(); liveFetch(); return; } liveRender(); return; }
+  if(m === 'day'){ _lvMode = 'day'; if(!_liveDay){ _liveDay = lvShift(lvToday(), -1); _liveData = null; _liveDet = false; liveRender(); liveFetch(); return; } liveRender(); return; }
+  _lvMode = m; if(m === 'ly' && (_lyKind !== 'pick' || !_lyDay)){ _lyDay = lvLYFor(_lyKind); lvLYFetch(); } liveRender(); }
 function lvLYPick(kind, d){ if(kind === 'pick' && !d) return; _lyKind = kind; _lyDay = kind === 'pick' ? d : lvLYFor(kind); lvLYFetch(); liveRender(); }
 function lvLYFetch(){ var pin = livePin(); if(!pin || !_lyDay) return; var want = _lyDay; _lyData = null;
   fetch(LIVE_URL + '?day=' + want, { headers: { 'x-live-pin': pin }, cache: 'no-store' }).then(function(r){ return r.json(); })
