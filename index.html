@@ -5371,6 +5371,9 @@ document.addEventListener("DOMContentLoaded",function(){
 .lv-ot td:first-child{text-align:left;font:14px 'DM Sans',sans-serif;color:#333}.lvs2{display:block;font-size:11px;color:#999;margin-top:2px}
 .lv-ot td.tap{cursor:pointer;color:#E31010}.lv-ot td.tap:active{background:#fff4f4}.lv-ot td.late{background:#E31010;color:#fff}
 .lvv-r.ok{color:#666}
+.lv-ot td.act{cursor:pointer;color:#E31010;font-weight:600}
+.act-row{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:11px 12px;border-top:1px solid #eee;font:15px 'DM Sans',sans-serif;cursor:pointer;background:#fff}.act-row span:nth-child(2){text-align:center}.act-row span:last-child{text-align:right;font-family:'DM Mono',monospace}
+.act-row.yel{background:#FFF1B8}.act-row.red{background:#E31010;color:#fff}.act-t{font:700 10px 'DM Sans',sans-serif;background:#eee;color:#555;border-radius:4px;padding:2px 5px;margin-left:4px}
 .lv-mode{display:flex;margin:10px 0 6px;border:1px solid #111;border-radius:10px;overflow:hidden}.lv-mode button{flex:1;height:46px;border:0;background:#fff;font:24px 'Bebas Neue',sans-serif;letter-spacing:.08em;color:#111;cursor:pointer}.lv-mode button.on{background:#E31010;color:#fff}
 .ly-pick{display:flex;gap:8px;margin:6px 0}.ly-pick button{flex:1;height:40px;border:1px solid #ddd;border-radius:9px;background:#fff;font:600 14px 'DM Sans',sans-serif;color:#333;cursor:pointer}.ly-pick button.on{border-color:#E31010;color:#E31010;background:#fff4f4}
 .ly-day{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px;font:14px 'DM Sans',sans-serif;color:#555}.ly-day input{font:15px 'DM Sans',sans-serif;padding:7px 10px;border:1px solid #ddd;border-radius:9px;background:#fff}
@@ -5416,7 +5419,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v3.9 · Dec 24';
+var LIVE_VER = 'Live v4.0 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5575,11 +5578,42 @@ function lvTable(j){
     + '<tr><td>Last hour</td>' + ds.map(function(x){ return cell(x, 'm60', '60'); }).join('') + '</tr>'
     + '</tbody></table>'
     + '<table class="lv-ot">' + head('Overdue tickets') + '<tbody>'
-    + '<tr><td>Pickup</td>' + ds.map(function(x){ return cell(x, 'late_pickup', 'late-pickup', 1); }).join('') + '</tr>'
-    + '<tr><td>Delivery</td>' + ds.map(function(x){ return cell(x, 'late_delivery', 'late-delivery', 1); }).join('') + '</tr>'
-    + '<tr><td>Dine-in</td>' + ds.map(function(x){ return cell(x, 'late_dinein', 'late-dinein', 1); }).join('') + '</tr>'
+    + '<tr><td class="act" onclick="lvActive(\'pickup\')">Pickup ›</td>' + ds.map(function(x){ return cell(x, 'late_pickup', 'late-pickup', 1); }).join('') + '</tr>'
+    + '<tr><td class="act" onclick="lvActive(\'delivery\')">Delivery ›</td>' + ds.map(function(x){ return cell(x, 'late_delivery', 'late-delivery', 1); }).join('') + '</tr>'
+    + '<tr><td class="act" onclick="lvActive(\'dinein\')">Dine-in ›</td>' + ds.map(function(x){ return cell(x, 'late_dinein', 'late-dinein', 1); }).join('') + '</tr>'
     + '</tbody></table>';
   return t;
+}
+// ACTIVE TICKETS by type, both stores, oldest first, colored by how long they've been open:
+// delivery yellow > 30 min, red > 50; pickup yellow > 30, red > 35; dine-in yellow > 1.5 hr, red > 2 hr. Timed orders never color.
+function lvAge(g, m){ if(m == null) return ''; var y = g === 'delivery' ? 30 : g === 'pickup' ? 30 : 90, rd = g === 'delivery' ? 50 : g === 'pickup' ? 35 : 120; return m > rd ? 'red' : m > y ? 'yel' : ''; }
+function lvActive(g){
+  var pin = livePin(); if(!pin) return;
+  var title = (g === 'dinein' ? 'DINE-IN' : g.toUpperCase()) + ' · ACTIVE TICKETS', stores = ['Darien', 'Westmont'], res = [], i = 0;
+  lvShow('<div class="lvp-h">' + title + '</div><div class="lvp-e">Loading tickets…</div>');
+  (function next(){
+    if(i >= stores.length) return draw();
+    var n = stores[i++];
+    fetch(LIVE_URL + '?open=' + n + '&win=0&g=' + g, { headers: { 'x-live-pin': pin }, cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(j){ j.store = n; res.push(j); next(); }).catch(function(){ res.push({ store: n, error: 'net' }); next(); });
+  })();
+  function draw(){
+    var h = '<div class="lvp-h">' + title + '</div>';
+    res.forEach(function(j){
+      var T = (j.tickets || []).slice().sort(function(a, b){ return (a.timed ? 1 : 0) - (b.timed ? 1 : 0) || (b.mins || 0) - (a.mins || 0); });
+      h += '<div class="lvv-store">' + lvE(j.store.toUpperCase()) + ' · ' + (j.error ? '—' : T.length + ' active') + '</div>';
+      if(j.error){ h += '<div class="lvp-e">Couldn’t load tickets. Try again in a minute.</div>'; return; }
+      if(!T.length){ h += '<div class="lvp-e">None right now.</div>'; return; }
+      T.forEach(function(v, k){
+        var m = v.mins == null ? '' : (v.mins < 60 ? Math.round(v.mins) + ' min' : Math.floor(v.mins / 60) + ' hr ' + Math.round(v.mins % 60) + ' min');
+        var c = v.timed ? '' : lvAge(g, v.mins), id = 'act-' + j.store + '-' + k;
+        h += '<div class="act-row ' + c + '" onclick="var e=document.getElementById(\'' + id + '\');e.style.display=e.style.display===\'none\'?\'block\':\'none\'">'
+          + '<span>#' + lvE(v.ticket) + (v.timed ? ' <b class="act-t">TIMED</b>' : '') + '</span><span>' + (m || '—') + '</span><span>' + lvM(v.net) + '</span></div>'
+          + '<div id="' + id + '" style="display:none;padding:0 12px 10px">' + (v.receipt ? lvTk(v.receipt) : '') + '</div>';
+      });
+    });
+    lvShow(h + '<div class="lvp-e">White = on time · yellow = getting late · red = late. Tap a ticket for the receipt.</div>');
+  }
 }
 // receipts of open tickets, pulled only when tapped (never saved on the phone)
 function lvOpen(store, win){
