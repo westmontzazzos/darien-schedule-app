@@ -5419,7 +5419,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v4.1 · Dec 24';
+var LIVE_VER = 'Live v4.2 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5571,16 +5571,16 @@ function lvTable(j){
   if(j.past) return t;
   // OPEN TICKETS: per store, tap a number for those receipts
   var ds = order.map(function(n){ return st.filter(function(y){ return y.name === n && !y.error; })[0] || null; });
-  var cell = function(x, k, win, red){ if(!x || !x.open_tickets) return '<td class="lv-na">—</td>'; var v = x.open_tickets[k] || 0; return '<td class="tap' + (red && v ? ' late' : '') + '" onclick="lvOpen(\'' + x.name + '\',\'' + win + '\')">' + v + '</td>'; };
+  var cell = function(x, k, win, red, grp){ if(!x || !x.open_tickets) return '<td class="lv-na">—</td>'; var v = x.open_tickets[k] || 0; return '<td class="tap' + (red && v ? ' late' : '') + '" onclick="' + (grp ? 'lvActive(\'' + grp + '\',\'' + x.name + '\')' : 'lvOpen(\'' + x.name + '\',\'' + win + '\')') + '">' + v + '</td>'; };
   var head = function(label){ return '<thead><tr><th>' + label + '</th>' + order.map(function(n){ return '<th>' + lvE(n) + '</th>'; }).join('') + '</tr></thead>'; };
-  t += '<table class="lv-ot">' + head('Open tickets') + '<tbody>'
+  t += '<table class="lv-ot">' + head('Recent tickets') + '<tbody>'
     + '<tr><td>Last 15 min</td>' + ds.map(function(x){ return cell(x, 'm15', '15'); }).join('') + '</tr>'
     + '<tr><td>Last hour</td>' + ds.map(function(x){ return cell(x, 'm60', '60'); }).join('') + '</tr>'
     + '</tbody></table>'
-    + '<table class="lv-ot">' + head('Overdue tickets') + '<tbody>'
-    + '<tr><td class="act" onclick="lvActive(\'pickup\')">Pickup ›</td>' + ds.map(function(x){ return cell(x, 'late_pickup', 'late-pickup', 1); }).join('') + '</tr>'
-    + '<tr><td class="act" onclick="lvActive(\'delivery\')">Delivery ›</td>' + ds.map(function(x){ return cell(x, 'late_delivery', 'late-delivery', 1); }).join('') + '</tr>'
-    + '<tr><td class="act" onclick="lvActive(\'dinein\')">Dine-in ›</td>' + ds.map(function(x){ return cell(x, 'late_dinein', 'late-dinein', 1); }).join('') + '</tr>'
+    + '<table class="lv-ot">' + head('Open tickets') + '<tbody>'
+    + '<tr><td class="act" onclick="lvActive(\'pickup\')">Pickup ›</td>' + ds.map(function(x){ return cell(x, 'late_pickup', 'late-pickup', 1, 'pickup'); }).join('') + '</tr>'
+    + '<tr><td class="act" onclick="lvActive(\'delivery\')">Delivery ›</td>' + ds.map(function(x){ return cell(x, 'late_delivery', 'late-delivery', 1, 'delivery'); }).join('') + '</tr>'
+    + '<tr><td class="act" onclick="lvActive(\'dinein\')">Dine-in ›</td>' + ds.map(function(x){ return cell(x, 'late_dinein', 'late-dinein', 1, 'dinein'); }).join('') + '</tr>'
     + '</tbody></table>';
   return t;
 }
@@ -5590,9 +5590,9 @@ function lvAge(g, m){ if(m == null) return ''; var y = g === 'delivery' ? 30 : g
 // due time printed on a timed / deferred ticket ("Required: 5:30 pm")
 function lvDue(rc){ if(!rc) return ''; var L = (rc.head || []).concat(rc.raw ? String(rc.raw).split('\n') : []), m = null;
   L.some(function(l){ m = String(l).match(/required\s*:?\s*(.+)$/i); return !!m; }); return m ? m[1].trim().replace(/\s+/g, ' ') : ''; }
-function lvActive(g){
+function lvActive(g, only){
   var pin = livePin(); if(!pin) return;
-  var title = (g === 'dinein' ? 'DINE-IN' : g.toUpperCase()) + ' · ACTIVE TICKETS', stores = ['Darien', 'Westmont'], res = [], i = 0;
+  var title = (only ? only.toUpperCase() + ' · ' : '') + (g === 'dinein' ? 'DINE-IN' : g.toUpperCase()) + ' · ACTIVE TICKETS', stores = only ? [only] : ['Darien', 'Westmont'], res = [], i = 0;
   lvShow('<div class="lvp-h">' + title + '</div><div class="lvp-e">Loading tickets…</div>');
   (function next(){
     if(i >= stores.length) return draw();
