@@ -5419,7 +5419,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v4.5 · Dec 24';
+var LIVE_VER = 'Live v4.6 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5556,17 +5556,17 @@ function lvTable(j){
   var dl = function(a){ return '<div class="lvd">' + a.map(function(r){ return '<div class="lvdr' + (r[2] ? ' sum' : '') + '"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') + '</div>'; };
   var block = function(key, name, v){
     return '<tr class="lvr1' + (key === 'Both' ? ' tot' : '') + '"><td>' + lvE(name.toUpperCase()) + '<span class="lvnet">(' + lvM0(v.net) + ' net)</span></td>'
-      + '<td class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + lvM0(v.total) + '<span class="lvnet">(' + lvM0(v.open) + ')</span></td>'
+      + '<td class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + lvM0(v.total) + '<span class="lvnet">(' + lvM0(v.open) + ' / ' + lvM0(v.left) + ')</span></td>'
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + lvPct(v.labor, v.net) + '</td></tr>'
       + '<tr class="lvr2' + (key === 'Both' ? ' tot' : '') + '">'
       + '<td colspan="2" class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + dl([['Orders', String(v.orders)], ['Opened deferred', lvM0(v.open)], ['Added deferred', lvM0(v.added)], ['Total deferred', lvM0(v.open + v.added), 1]]) + '</td>'
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + dl(j.past ? [['Labor', lvM0(v.labor)]] : [['Labor', lvM0(v.labor)], ['On clock', String(v.clock)]]) + '</td></tr>';
   };
-  var vals = function(x){ var S = x.sales || {}; return { net: +S.net || 0, total: S.total != null ? +S.total : (+S.net || 0), orders: (x.orders && x.orders.total) || 0, open: +S.catering_open || 0, added: +S.catering_new || 0, labor: j.past ? (+x.labor.total || 0) : lvLabNow(x.labor), clock: x.on_the_clock || 0, voids: (x.voids && x.voids.count) || 0, voidAmt: (x.voids && +x.voids.amount) || 0 }; };
+  var vals = function(x){ var S = x.sales || {}; return { net: +S.net || 0, total: S.total != null ? +S.total : (+S.net || 0), orders: (x.orders && x.orders.total) || 0, open: +S.catering_open || 0, left: +S.catering_open_left || 0, added: +S.catering_new || 0, labor: j.past ? (+x.labor.total || 0) : lvLabNow(x.labor), clock: x.on_the_clock || 0, voids: (x.voids && x.voids.count) || 0, voidAmt: (x.voids && +x.voids.amount) || 0 }; };
   var t = '<table class="lv-st"><colgroup><col style="width:28%"><col style="width:40%"><col style="width:32%"></colgroup><thead><tr><th>Store</th><th>Sales</th><th>Labor</th></tr></thead><tbody>'
     + order.map(function(n){ var x = st.filter(function(y){ return y.name === n; })[0]; if(!x) return ''; if(x.error) return '<tr class="lvr1"><td>' + lvE(n.toUpperCase()) + '</td><td colspan="2" class="lv-na">Not available right now</td></tr>'; return block(n, n, vals(x)); }).join('');
   if(ok.length > 1){
-    var B = { net: 0, total: 0, orders: 0, open: 0, added: 0, labor: 0, clock: 0, voids: 0, voidAmt: 0 };
+    var B = { net: 0, total: 0, orders: 0, open: 0, left: 0, added: 0, labor: 0, clock: 0, voids: 0, voidAmt: 0 };
     ok.forEach(function(x){ var v = vals(x); Object.keys(B).forEach(function(k){ B[k] += v[k]; }); });
     t += block('Both', 'Both', B);
   }
