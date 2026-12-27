@@ -5412,6 +5412,7 @@ document.addEventListener("DOMContentLoaded",function(){
 .lvp th:first-child,.lvp td:first-child{text-align:left;font-family:'DM Sans',sans-serif}
 .lvp td{padding:8px 6px;border-bottom:1px solid #f0f0f0;text-align:right;white-space:nowrap}
 .lvp tr.now td{color:#E31010}
+.lvp tr.cat td{background:#FFF1B8}
 .lvp-e{font:14px 'DM Sans',sans-serif;color:#666;padding:16px;text-align:center}
 .lvp-card .lv-btn{width:calc(100% - 24px);margin:12px}
 .lv-ver{font:12px 'DM Mono',ui-monospace,monospace;color:#999;text-align:center;margin-top:6px}
@@ -5419,7 +5420,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v4.6 · Dec 24';
+var LIVE_VER = 'Live v4.7 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5734,6 +5735,9 @@ function lvCollapse(arr, isEmpty){ var out = [];
     if(z && last && last._z === z){ last.to = r.to; SUM.forEach(function(f){ if(r[f] != null && last[f] != null) last[f] = Math.round((+last[f] + +r[f]) * 100) / 100; else if(r[f] != null && last[f] == null) last[f] = r[f]; }); ['cum_net','cum_labor','cum_proj','ca','cb'].forEach(function(f){ if(r[f] != null) last[f] = r[f]; }); }
     else { var c = {}; for(var f in r) c[f] = r[f]; c._z = z; if(z === 'n') c._night = 1; out.push(c); } });
   return out; }
+// true when a catering order's event time falls inside this row (store or 'Both')
+function lvCatIn(store, r){ var S = (_liveData && _liveData.stores) || [], to = r.now ? '24:00' : (r.to || '24:00');
+  return S.some(function(x){ return (store === 'Both' || x.name === store) && (x.catering || []).some(function(c){ var t = (c.time || '').slice(0, 5); return t && t >= r.from && t < to; }); }); }
 function lvPop(store, what){
   var t = '', cols, rows;
   if(store !== 'Both'){
@@ -5741,7 +5745,7 @@ function lvPop(store, what){
     t = '<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · ' + (what === 'sales' ? 'SALES' : 'LABOR') + ' BY HALF HOUR</div>';
     if(!rows.length) t += '<div class="lvp-e">Half-hour notes are saved every :00 and :30 (started 8:30 am today). Rows show up after the next one.</div>';
     else t += '<table class="lvp' + (what === 'sales' ? ' sl' : ' lb') + '"><thead><tr><th>Time</th>' + (what === 'sales' ? '<th>#</th><th>Sales</th><th>Total</th>' : '<th>Labor</th><th>Proj.</th><th>Total</th>') + '</tr></thead><tbody>'
-      + rows.map(function(r){ return '<tr' + (r.now ? ' class="now"' : '') + '><td>' + lvSlot(r) + '</td>' + (what === 'sales'
+      + rows.map(function(r){ var cc = [r.now ? 'now' : '', what === 'sales' && lvCatIn(store, r) ? 'cat' : ''].join(' ').trim(); return '<tr' + (cc ? ' class="' + cc + '"' : '') + '><td>' + lvSlot(r) + '</td>' + (what === 'sales'
         ? '<td>' + r.orders + '</td><td>' + lvM(r.net) + '</td><td>' + lvM0(r.cum_net) + '</td>'
         : '<td>' + lvM0(r.labor) + ' <small class="lvx">(' + (r.net > 0 ? Math.round(r.labor / r.net * 100) + '%' : '—') + ')</small></td><td>' + (r.proj != null ? lvM0(r.proj) : '—') + '</td><td>' + lvM0(r.cum_labor) + lvDiff(r.cum_labor, r.cum_proj) + '</td>') + '</tr>'; }).join('') + '</tbody></table>'
       + (what === 'labor' && !rows.some(function(r){ return r.proj != null; }) ? '<div class="lvp-e">No projected labor yet for ' + lvE(store) + ' today. It shows up once someone opens Live in the ' + lvE(store) + ' app.</div>' : '');
@@ -5754,7 +5758,7 @@ function lvPop(store, what){
     t = '<div class="lvp-h">BOTH STORES · ' + (what === 'sales' ? 'SALES' : 'LABOR') + ' BY HALF HOUR</div>';
     if(!ks.length) t += '<div class="lvp-e">Half-hour notes are saved every :00 and :30 (started 8:30 am today). Rows show up after the next one.</div>';
     else t += '<table class="lvp four"><thead><tr><th>Time</th><th>Darien</th><th>Westmont</th><th>Total</th></tr></thead><tbody>'
-      + BR.map(function(x){ return '<tr' + (x.now ? ' class="now"' : '') + '><td>' + lvSlot(x) + '</td><td>' + lvM(x.d) + '</td><td>' + lvM(x.w) + '</td><td>' + lvM(x.d + x.w) + '</td></tr>'; }).join('') + '</tbody></table>';
+      + BR.map(function(x){ var cc = [x.now ? 'now' : '', what === 'sales' && lvCatIn('Both', x) ? 'cat' : ''].join(' ').trim(); return '<tr' + (cc ? ' class="' + cc + '"' : '') + '><td>' + lvSlot(x) + '</td><td>' + lvM(x.d) + '</td><td>' + lvM(x.w) + '</td><td>' + lvM(x.d + x.w) + '</td></tr>'; }).join('') + '</tbody></table>';
   }
   lvShow(t);
 }
