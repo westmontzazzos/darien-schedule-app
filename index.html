@@ -5419,7 +5419,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v4.2 · Dec 24';
+var LIVE_VER = 'Live v4.3 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5642,7 +5642,7 @@ function lvOpen(store, win){
     .catch(function(){ lvShow('<div class="lvp-h">' + title + '</div><div class="lvp-e">Couldn’t load tickets. Try again in a minute.</div>'); });
 }
 function lvRows(name){ var x = (_liveData.stores || []).filter(function(y){ return y.name === name && !y.error; })[0]; return x ? (x.hourly || []) : []; }
-function lvSlot(r){ return (r.from === '00:00' ? 'Open' : lvHM(r.from)) + '–' + (r.now ? 'now' : lvHM(r.to)); }
+function lvSlot(r){ return (r.from === '00:00' && !r._night ? 'Open' : lvHM(r.from)) + '–' + (r.now ? 'now' : lvHM(r.to)); }
 function lvShow(t){ var o = document.getElementById('lv-pop'); if(!o){ o = document.createElement('div'); o.id = 'lv-pop'; o.addEventListener('click', function(e){ if(e.target === o || e.target.closest('.lvp-x')) o.remove(); }); document.getElementById('tab-live').appendChild(o); }
   o.innerHTML = '<div class="lvp-card">' + t.replace('<div class="lvp-h">', '<div class="lvp-h"><button type="button" class="lvp-x lvp-hx">Close</button>') + '<button type="button" class="lv-btn lvp-x">Close</button></div>'; }
 // voided tickets with their full receipts, pulled only when tapped (never saved on the phone)
@@ -5725,9 +5725,11 @@ function lvProjPost(){
 setTimeout(function(){ lvProjPost(); }, 10000);
 // half hours from 9 am to 11 pm always show; outside that, a run of empty half hours collapses into one line
 function lvCollapse(arr, isEmpty){ var out = [];
-  arr.forEach(function(r){ var inDay = r.from >= '09:00' && r.from < '23:00', z = !r.now && !inDay && isEmpty(r), last = out[out.length - 1];
-    if(z && last && last._z){ last.to = r.to; ['cum_net','cum_labor','cum_proj','ca','cb'].forEach(function(f){ if(r[f] != null) last[f] = r[f]; }); }
-    else { var c = {}; for(var f in r) c[f] = r[f]; c._z = z; out.push(c); } });
+  // Overnight (midnight to 8:30 am) always folds into one row with its totals; other empty stretches outside 9 am-11 pm fold too.
+  var SUM = ['labor','proj','net','orders','a','b','d','w'];
+  arr.forEach(function(r){ var inDay = r.from >= '09:00' && r.from < '23:00', night = !r.now && r.from < '08:30', z = night ? 'n' : (!r.now && !inDay && isEmpty(r) ? 'e' : ''), last = out[out.length - 1];
+    if(z && last && last._z === z){ last.to = r.to; SUM.forEach(function(f){ if(r[f] != null && last[f] != null) last[f] = Math.round((+last[f] + +r[f]) * 100) / 100; else if(r[f] != null && last[f] == null) last[f] = r[f]; }); ['cum_net','cum_labor','cum_proj','ca','cb'].forEach(function(f){ if(r[f] != null) last[f] = r[f]; }); }
+    else { var c = {}; for(var f in r) c[f] = r[f]; c._z = z; if(z === 'n') c._night = 1; out.push(c); } });
   return out; }
 function lvPop(store, what){
   var t = '', cols, rows;
