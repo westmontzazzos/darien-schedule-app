@@ -5122,9 +5122,9 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="DC-Accordion" id="drawer-acc-coins" style="background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.08);margin-bottom:10px;overflow:hidden;">
       <div style="padding:13px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;" onclick="toggleDrawerAccordion('coins')">
         <div style="font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:0.06em;">LOOSE COINS</div>
-        <div id="drawer-acc-coins-chevron" style="font-size:11px;color:#999;">▼</div>
+        <div id="drawer-acc-coins-chevron" style="font-size:11px;color:#999;">▲</div>
       </div>
-      <div id="drawer-section-coins" style="display:none;padding:4px 16px 14px;border-top:1px solid #f0efed;"></div>
+      <div id="drawer-section-coins" style="padding:4px 16px 14px;border-top:1px solid #f0efed;"></div>
     </div>
     <div class="DC-Accordion" id="drawer-acc-rolls" style="background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.08);margin-bottom:10px;overflow:hidden;">
       <div style="padding:13px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;" onclick="toggleDrawerAccordion('rolls')">
@@ -8923,7 +8923,7 @@ function beginDrawerCount(type) {
   document.getElementById('drawer-who-label').textContent = _drawerIsSafe ? 'Which manager counted the safe?' : 'Who was on this drawer?';
   document.getElementById('drawer-opening-label').textContent = _drawerIsSafe ? 'Safe target amount' : 'Register opened at';
   document.getElementById('drawer-opening-amount').value = _drawerIsSafe ? SAFE_TARGET_BALANCE : DRAWER_STARTING_BALANCE;
-  document.getElementById('drawer-cashier-name').value = '';
+  document.getElementById('drawer-cashier-name').value = (function(){var u=getCurrentUser();return (u&&u!=='Unknown')?u:'';})();
   // A Spot Check is just a count to record -- nothing to compare against the
   // opening amount, no POS entry, no tip-out, no pull.
   document.getElementById('drawer-opening-row').style.display = (type === 'spot_check') ? 'none' : 'flex';
@@ -8943,6 +8943,7 @@ function beginDrawerCount(type) {
   function buildSection(containerId, items) {
     var html = '';
     items.forEach(function(it){
+      if(it.id==='penny'||it.id==='pennyRoll') return; // no pennies
       html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f0f0f0;">'
         + '<div style="font-size:13px;color:#333;">'+it.label+'</div>'
         + '<input type="number" inputmode="numeric" min="0" id="drawer-qty-'+it.id+'" placeholder="0" style="width:70px;text-align:right;border:1px solid #ddd;border-radius:6px;padding:5px 8px;font-size:13px;" oninput="recalcDrawerTotal()">'
@@ -8957,8 +8958,8 @@ function beginDrawerCount(type) {
   // Bills stay open since those are counted every time.
   document.getElementById('drawer-acc-coins').style.display = _drawerIsSafe ? 'none' : 'block';
   if(!_drawerIsSafe) buildSection('drawer-section-coins', DRAWER_ITEMS.coins);
-  document.getElementById('drawer-section-coins').style.display = 'none';
-  document.getElementById('drawer-acc-coins-chevron').textContent = '▼';
+  document.getElementById('drawer-section-coins').style.display = 'block';
+  document.getElementById('drawer-acc-coins-chevron').textContent = '▲';
   buildSection('drawer-section-rolls', DRAWER_ITEMS.rolls);
   document.getElementById('drawer-section-rolls').style.display = 'block';
   document.getElementById('drawer-acc-rolls-chevron').textContent = '▲';
