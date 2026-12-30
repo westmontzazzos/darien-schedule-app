@@ -5426,7 +5426,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v5.3 · Dec 24';
+var LIVE_VER = 'Live v5.4 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5622,11 +5622,11 @@ function lvActive(g, only){
         var c = v.ready ? 'rdy' : v.timed ? '' : lvAge(g, v.mins), id = 'act-' + j.store + '-' + k;
         var tog = 'var e=document.getElementById(\'' + id + '\');e.style.display=e.style.display===\'none\'?\'block\':\'none\'';
         h += '<div class="act-row ' + c + '" onclick="' + tog + '">'
-          + '<span>#' + lvE(v.ticket) + (v.timed ? ' <span class="act-h" title="Timed / deferred order">⏳</span>' : '') + '</span><span>' + (v.ready ? 'Waiting · ' + lvE(lvClock(v.ready)) : v.timed ? (lvDue(v.receipt) ? 'due ' + lvE(lvDue(v.receipt)) : 'timed') : (m || '—')) + '</span><span>' + lvM(v.net) + '</span></div>'
+          + '<span>#' + lvE(v.ticket) + (v.timed ? ' <span class="act-h" title="Timed / deferred order">⏳</span>' : '') + '</span><span>' + (v.ready ? 'Ready · ' + lvE(lvClock(v.ready)) : v.timed ? (lvDue(v.receipt) ? 'due ' + lvE(lvDue(v.receipt)) : 'timed') : (m || '—')) + '</span><span>' + lvM(v.net) + '</span></div>'
           + '<div id="' + id + '" style="display:' + (id === _lvOpenId ? 'block' : 'none') + ';padding:0 12px 10px">' + (v.receipt ? lvTk(v.receipt, g === 'pickup' ? '<button type="button" class="tk-rdy' + (v.ready ? ' on' : '') + '" data-rid="' + id + '" data-st="' + lvE(j.store) + '" data-tk="' + lvE(v.ticket) + '" data-on="' + (v.ready ? 1 : 0) + '" onclick="lvRdyBtn(this)">' + (v.ready ? 'Ready ✓' : 'Ready') + '</button>' : '') : '') + '</div>';
       });
     });
-    lvShow(h + '<div class="lvp-e">White = on time · yellow = getting late · red = late · ⏳ = timed or deferred order' + (g === 'pickup' ? ' · green = waiting for pickup' : '') + '. Tap a ticket for the receipt.' + (g === 'pickup' ? ' Tap Ready on the receipt when it’s made; tap again to undo.' : '') + '</div>');
+    lvShow(h + '<div class="lvp-e">White = on time · yellow = getting late · red = late · ⏳ = timed or deferred order' + (g === 'pickup' ? ' · green = ready' : '') + '. Tap a ticket for the receipt.' + (g === 'pickup' ? ' Tap Ready on the receipt when it’s made; tap again to undo.' : '') + '</div>');
     _lvOpenId = '';
     _lvRdyDone = function(st, tk, on, at, rid){ res.forEach(function(j){ if(j.store === st) (j.tickets || []).forEach(function(v){ if(String(v.ticket) === String(tk)) v.ready = on ? at : null; }); }); _lvOpenId = rid; draw(); };
   }
