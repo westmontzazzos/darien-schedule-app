@@ -5372,7 +5372,7 @@ document.addEventListener("DOMContentLoaded",function(){
 .lv-ot td.tap{cursor:pointer;color:#E31010}.lv-ot td.tap:active{background:#fff4f4}.lv-ot td.late{background:#E31010;color:#fff}
 .lvv-r.ok{color:#666}
 .lv-ot td.act{cursor:pointer;color:#E31010;font-weight:600}
-.act-row.act-pu{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background-image:linear-gradient(#1E8449,#1E8449)!important;background-repeat:no-repeat!important;background-size:0% 100%!important}.act-row.act-pu.holding{background-image:linear-gradient(#1E8449,#1E8449)!important;background-repeat:no-repeat!important;background-size:100% 100%!important;transition:background-size 2s linear;color:#fff}.act-row.rdy{background-color:#1E8449;color:#fff}
+.act-row.rdy{background-color:#1E8449;color:#fff}
 .act-row{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:11px 12px;border-top:1px solid #eee;font:15px 'DM Sans',sans-serif;cursor:pointer;background:#fff}.act-row span:nth-child(2){text-align:center}.act-row span:last-child{text-align:right;font-family:'DM Mono',monospace}
 .act-row.yel{background:#FFF1B8}.act-row.red{background:#E31010;color:#fff}.act-h{font-size:15px;margin-left:4px}
 .lv-mode{display:flex;margin:10px 0 6px;border:1px solid #111;border-radius:10px;overflow:hidden}.lv-mode button{flex:1;height:46px;border:0;background:#fff;font:24px 'Bebas Neue',sans-serif;letter-spacing:.08em;color:#111;cursor:pointer}.lv-mode button.on{background:#E31010;color:#fff}
@@ -5389,7 +5389,8 @@ document.addEventListener("DOMContentLoaded",function(){
 .lvx{font:11px 'DM Mono',monospace;color:#888}.lvx.under{color:#1E8449}.lvx.over{color:#E31010}.lvp.lb td,.lvp.lb th{padding-left:5px;padding-right:5px}
 .tk{font:15px/1.4 'DM Sans',sans-serif;color:#111;display:grid;gap:10px;margin-top:4px}
 .tk-tag{justify-self:start;font-weight:800;font-size:12px;padding:3px 7px;border-radius:5px;background:#f1f1f1;color:#333}
-.tk-tag.Delivery{background:#fde7e7;color:#E31010}.tk-tag.Pickup{background:#e8eef6;color:#2b4c7e}.tk-tag.Dine-in{background:#e9f3ec;color:#1E8449}
+.tk-tag.Delivery{background:#fde7e7;color:#E31010}.tk-tr{display:flex;justify-content:space-between;align-items:center}.tk-rdy{font:800 12px 'DM Sans',sans-serif;padding:3px 7px;border-radius:5px;border:0;background:#e9f3ec;color:#1E8449;cursor:pointer}.tk-rdy.on{background:#1E8449;color:#fff}.tk-rdy:disabled{opacity:.5}
+.tk-tag.Pickup{background:#e8eef6;color:#2b4c7e}.tk-tag.Dine-in{background:#e9f3ec;color:#1E8449}
 .tk-hd{display:grid;gap:2px}
 .tk-t{width:100%;border-collapse:collapse}.tk-t td{padding:8px 4px;border-top:1px solid #eee;vertical-align:top}
 .tk-t td.n{width:32px;font-weight:700}.tk-t td.m{text-align:right;white-space:nowrap;font-family:'DM Mono',monospace}
@@ -5425,7 +5426,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v5.2 · Dec 24';
+var LIVE_VER = 'Live v5.3 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5620,41 +5621,28 @@ function lvActive(g, only){
         var m = v.mins == null ? '' : (v.mins < 60 ? Math.round(v.mins) + ' min' : Math.floor(v.mins / 60) + ' hr ' + Math.round(v.mins % 60) + ' min');
         var c = v.ready ? 'rdy' : v.timed ? '' : lvAge(g, v.mins), id = 'act-' + j.store + '-' + k;
         var tog = 'var e=document.getElementById(\'' + id + '\');e.style.display=e.style.display===\'none\'?\'block\':\'none\'';
-        h += '<div class="act-row ' + c + (g === 'pickup' ? ' act-pu' : '') + '"' + (g === 'pickup' ? ' data-rcp="' + id + '" data-st="' + lvE(j.store) + '" data-tk="' + lvE(v.ticket) + '" data-on="' + (v.ready ? 1 : 0) + '"' : ' onclick="' + tog + '"') + '>'
+        h += '<div class="act-row ' + c + '" onclick="' + tog + '">'
           + '<span>#' + lvE(v.ticket) + (v.timed ? ' <span class="act-h" title="Timed / deferred order">⏳</span>' : '') + '</span><span>' + (v.ready ? 'Waiting · ' + lvE(lvClock(v.ready)) : v.timed ? (lvDue(v.receipt) ? 'due ' + lvE(lvDue(v.receipt)) : 'timed') : (m || '—')) + '</span><span>' + lvM(v.net) + '</span></div>'
-          + '<div id="' + id + '" style="display:none;padding:0 12px 10px">' + (v.receipt ? lvTk(v.receipt) : '') + '</div>';
+          + '<div id="' + id + '" style="display:' + (id === _lvOpenId ? 'block' : 'none') + ';padding:0 12px 10px">' + (v.receipt ? lvTk(v.receipt, g === 'pickup' ? '<button type="button" class="tk-rdy' + (v.ready ? ' on' : '') + '" data-rid="' + id + '" data-st="' + lvE(j.store) + '" data-tk="' + lvE(v.ticket) + '" data-on="' + (v.ready ? 1 : 0) + '" onclick="lvRdyBtn(this)">' + (v.ready ? 'Ready ✓' : 'Ready') + '</button>' : '') : '') + '</div>';
       });
     });
-    lvShow(h + '<div class="lvp-e">White = on time · yellow = getting late · red = late · ⏳ = timed or deferred order' + (g === 'pickup' ? ' · green = waiting for pickup' : '') + '. Tap a ticket for the receipt.' + (g === 'pickup' ? ' Double-tap and hold 2 seconds to mark it waiting for pickup (same again to undo).' : '') + '</div>');
-    if(g === 'pickup') lvPuBind(function(st, tk, on, at){ res.forEach(function(j){ if(j.store === st) (j.tickets || []).forEach(function(v){ if(String(v.ticket) === String(tk)) v.ready = on ? at : null; }); }); draw(); });
+    lvShow(h + '<div class="lvp-e">White = on time · yellow = getting late · red = late · ⏳ = timed or deferred order' + (g === 'pickup' ? ' · green = waiting for pickup' : '') + '. Tap a ticket for the receipt.' + (g === 'pickup' ? ' Tap Ready on the receipt when it’s made; tap again to undo.' : '') + '</div>');
+    _lvOpenId = '';
+    _lvRdyDone = function(st, tk, on, at, rid){ res.forEach(function(j){ if(j.store === st) (j.tickets || []).forEach(function(v){ if(String(v.ticket) === String(tk)) v.ready = on ? at : null; }); }); _lvOpenId = rid; draw(); };
   }
 }
 // time a ticket was marked, as 5:12 pm
 function lvClock(iso){ try { return new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }).toLowerCase(); } catch(e){ return ''; } }
-// PICKUP: one tap = receipt. Double-tap and hold the second tap 2 seconds = mark waiting for pickup (again = undo).
-function lvPuBind(done){
-  var pop = document.getElementById('lv-pop'); if(!pop) return;
-  pop.querySelectorAll('.act-pu').forEach(function(row){
-    var last = 0, one = null, hold = null;
-    function stop(){ clearTimeout(hold); hold = null; row.classList.remove('holding'); }
-    row.addEventListener('pointerdown', function(e){
-      var t = Date.now();
-      if(t - last < 350){ clearTimeout(one); one = null; last = 0; row.classList.add('holding');
-        hold = setTimeout(function(){ hold = null; row.classList.remove('holding'); lvMark(row.dataset.st, row.dataset.tk, row.dataset.on !== '1', done); }, 2000);
-      } else last = t;
-    });
-    row.addEventListener('pointerup', function(){ if(hold){ stop(); return; }
-      if(last && !one) one = setTimeout(function(){ one = null; var e = document.getElementById(row.dataset.rcp); if(e) e.style.display = e.style.display === 'none' ? 'block' : 'none'; }, 350); });
-    row.addEventListener('pointercancel', stop); row.addEventListener('pointerleave', stop);
-    row.addEventListener('contextmenu', function(e){ e.preventDefault(); });
-  });
-}
-function lvMark(store, tk, on, done){
+// PICKUP: Ready button on the receipt marks the ticket waiting for pickup; tap again to undo
+var _lvOpenId = '', _lvRdyDone = null;
+function lvRdyBtn(b){ if(b.disabled) return; b.disabled = true; var on = b.dataset.on !== '1';
+  lvMark(b.dataset.st, b.dataset.tk, on, function(st, tk, o, at){ if(_lvRdyDone) _lvRdyDone(st, tk, o, at, b.dataset.rid); }, function(){ b.disabled = false; }); }
+function lvMark(store, tk, on, done, fail){
   var pin = livePin(); if(!pin) return;
   fetch(LIVE_URL + '?mark=' + encodeURIComponent(store) + '&t=' + encodeURIComponent(tk) + '&on=' + (on ? 1 : 0), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
     .then(function(r){ return r.json(); })
-    .then(function(j){ if(j && j.ok) done(store, tk, on, j.at); else alert('Couldn’t save. Try again.'); })
-    .catch(function(){ alert('Couldn’t save. Check the connection and try again.'); });
+    .then(function(j){ if(j && j.ok) done(store, tk, on, j.at); else { if(fail) fail(); alert('Couldn’t save. Try again.'); } })
+    .catch(function(){ if(fail) fail(); alert('Couldn’t save. Check the connection and try again.'); });
 }
 // receipts of open tickets, pulled only when tapped (never saved on the phone)
 function lvOpen(store, win){
@@ -5698,12 +5686,12 @@ function lvVoids(store){
   })();
 }
 // a receipt laid out like a catering ticket: header lines, items (qty, name, toppings, price), charges, footer
-function lvTk(rc){
+function lvTk(rc, rb){
   if(!rc) return '';
   if(rc.raw) return '<pre class="lvv-p">' + lvE(rc.raw) + '</pre>';
   var m = function(v){ return v < 0 ? '-' + lvM(-v) : lvM(v); };
   var h = '<div class="tk">';
-  if(rc.type) h += '<span class="tk-tag ' + lvE(rc.type) + '">' + lvE(rc.type) + '</span>';
+  if(rc.type) h += rb ? '<div class="tk-tr"><span class="tk-tag ' + lvE(rc.type) + '">' + lvE(rc.type) + '</span>' + rb + '</div>' : '<span class="tk-tag ' + lvE(rc.type) + '">' + lvE(rc.type) + '</span>';
   if((rc.head || []).length) h += '<div class="tk-hd">' + rc.head.map(function(l){ return '<div>' + lvE(l) + '</div>'; }).join('') + '</div>';
   h += '<table class="tk-t">' + (rc.items || []).map(function(i){ return '<tr><td class="n">' + (i.qty != null ? i.qty : '') + '</td><td><b>' + lvE(i.name || '') + '</b>' + ((i.parts || []).length ? '<small>' + i.parts.map(lvE).join('<br>') + '</small>' : (i.more ? ' ' + lvE(i.more) : '') + ((i.mods || []).length ? '<small>' + i.mods.map(lvE).join('<br>') + '</small>' : '')) + (i.note ? '<small>' + lvE(i.note) + '</small>' : '') + '</td><td class="m">' + (i.price != null ? m(i.price) : '') + '</td></tr>'; }).join('') + '</table>';
   var c = rc.charges || [];
