@@ -5425,7 +5425,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
-var LIVE_VER = 'Live v5.1 · Dec 24';
+var LIVE_VER = 'Live v5.2 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5580,7 +5580,7 @@ function lvTable(j){
   if(j.past) return t;
   // OPEN TICKETS: per store, tap a number for those receipts
   var ds = order.map(function(n){ return st.filter(function(y){ return y.name === n && !y.error; })[0] || null; });
-  var cell = function(x, k, win, red, grp){ if(!x || !x.open_tickets) return '<td class="lv-na">—</td>'; var v = x.open_tickets[k] || 0; return '<td class="tap' + (red && v ? ' late' : '') + '" onclick="' + (grp ? 'lvActive(\'' + grp + '\',\'' + x.name + '\')' : 'lvOpen(\'' + x.name + '\',\'' + win + '\')') + '">' + v + '</td>'; };
+  var cell = function(x, k, win, red, grp){ if(!x || !x.open_tickets) return '<td class="lv-na">—</td>'; var v = x.open_tickets[k] || 0; return '<td class="tap' + (red && v ? ' late' : '') + '" onclick="' + (grp ? 'lvActive(\'' + grp + '\',\'' + x.name + '\')' : 'lvOpen(\'' + x.name + '\',\'' + win + '\')') + '">' + v + (k === 'late_pickup' && x.open_tickets.waiting_pickup ? '*' : '') + '</td>'; };
   var head = function(label){ return '<thead><tr><th>' + label + '</th>' + order.map(function(n){ return '<th>' + lvE(n) + '</th>'; }).join('') + '</tr></thead>'; };
   t += '<table class="lv-ot">' + head('Recent tickets') + '<tbody>'
     + '<tr><td>Last 15 min</td>' + ds.map(function(x){ return cell(x, 'm15', '15'); }).join('') + '</tr>'
