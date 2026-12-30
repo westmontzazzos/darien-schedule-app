@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-<meta name="boh-version" content="1130-2143">
+<meta name="boh-version" content="1230-1800">
 <meta name="robots" content="noindex, nofollow">
 <title>Zazzo's — BOH Schedule</title>
 <link rel="apple-touch-icon" id="ti-apple">
@@ -46,6 +46,17 @@ body{ display:flex; flex-direction:column; }
 #savebtn{ flex:none; height:34px; padding:0 16px; border:none; border-radius:999px; font:600 14px 'DM Sans',sans-serif; background:#3a3a3a; color:#888; }
 #savebtn.on{ background:var(--red); color:#fff; }
 .modes{ display:flex; gap:6px; margin-top:8px; } .modes button{ flex:1; height:36px; border-radius:10px; border:2px solid #444; background:#1f1f1f; color:#bbb; font:600 14px 'DM Sans',sans-serif; } .modes button.on{ background:var(--red); border-color:var(--red); color:#fff; }
+#addBtn{ width:100%; margin-top:8px; height:40px; border-radius:10px; border:2px solid var(--red); background:#fff; color:var(--red); font:700 15px 'DM Sans',sans-serif; }
+#addBtn[hidden]{ display:none; }
+#addBox{ position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.65); display:flex; align-items:center; justify-content:center; padding:16px; }
+#addBox[hidden]{ display:none; }
+#addBox .card{ background:#fff; color:#111; border-radius:14px; width:100%; max-width:360px; padding:16px; }
+#addBox h2{ margin:0 0 12px; font:700 18px 'DM Sans',sans-serif; }
+#addBox label{ display:block; font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:#777; margin:10px 0 4px; }
+#addBox select, #addBox input{ width:100%; box-sizing:border-box; font-size:16px; padding:10px; border:1px solid #ccc; border-radius:8px; background:#fff; }
+#addBox .btns{ display:flex; gap:8px; margin-top:14px; }
+#addBox .btns button{ flex:1; height:44px; border-radius:10px; border:0; font:700 15px 'DM Sans',sans-serif; }
+#addBox .note{ font-size:12px; color:#666; margin-top:10px; line-height:1.35; }
 #photoBtn{ width:100%; margin-top:8px; height:40px; border-radius:10px; border:2px solid var(--red); background:#1a1a1a; color:#fff; font:600 15px 'DM Sans',sans-serif; }
 .spin{ width:46px; height:46px; margin:0 auto 6px; border:5px solid #333; border-top-color:var(--red); border-radius:50%; animation:sp 0.9s linear infinite; }
 @keyframes sp{ to{ transform:rotate(360deg); } }
@@ -115,6 +126,19 @@ table.xl{ border-collapse:separate; border-spacing:0; table-layout:fixed; width:
   </div>
   <div class="modes" id="modes" hidden><button id="mBoh" type="button">Back of House</button><button id="mFoh" type="button">Front of House</button></div>
   <button id="photoBtn" type="button">📷 Upload schedule photo</button>
+  <button id="addBtn" type="button" hidden>➕ Add person to this schedule</button>
+</div>
+<div id="addBox" hidden>
+  <div class="card">
+    <h2>Add person to this schedule</h2>
+    <label for="addSec">Put them in</label>
+    <select id="addSec"></select>
+    <label for="addName">Name</label>
+    <input id="addName" type="text" list="addNames" autocomplete="off" autocapitalize="words" placeholder="Type a name">
+    <datalist id="addNames"></datalist>
+    <div class="note">This only adds a line to this week's schedule. It does not add anyone to payroll or the wage roster.</div>
+    <div class="btns"><button id="addCancel" type="button" style="background:#eee;color:#111;">Cancel</button><button id="addOk" type="button" style="background:var(--red);color:#fff;">Add</button></div>
+  </div>
 </div>
 <input type="file" id="photoFile" accept="image/*" hidden>
 <div class="gate" id="keyGate" hidden>
@@ -395,7 +419,7 @@ function render(){
   $('sheet').innerHTML = h;
   $('mBoh').classList.toggle('on', mode === 'boh'); $('mFoh').classList.toggle('on', mode === 'foh');
   $('ttl').textContent = MODES[mode].label.toUpperCase() + ' SCHEDULE';
-  $('modes').hidden = !unlocked; $('editbar').hidden = !unlocked;
+  $('modes').hidden = !unlocked; $('editbar').hidden = !unlocked; $('addBtn').hidden = !unlocked;
   $('photoBtn').textContent = '\uD83D\uDCF7 Upload ' + MODES[mode].label + ' photo';
   var banner = $('banner');
   if(!w.exists){ banner.textContent = 'Nothing is saved for this week yet. Type the schedule, then tap Save.'; banner.hidden = false; } else banner.hidden = true;
@@ -825,6 +849,38 @@ function seenAnyShift(data, m){
   });
   return any;
 }
+
+/* ---- add a person (a new line) to THIS week's schedule only: nothing is written to the roster or payroll ---- */
+function knownNamesFor(key){
+  var seen = {}, out = [];
+  weeks.forEach(function(w){ Object.keys((w.sections && w.sections[key]) || {}).forEach(function(n){ var l = n.toLowerCase(); if(!seen[l]){ seen[l] = 1; out.push(n); } }); });
+  return out.sort(alphaCmp);
+}
+function fillAddNames(){
+  var key = $('addSec').value;
+  $('addNames').innerHTML = knownNamesFor(key).map(function(n){ return '<option value="'+esc(n)+'"></option>'; }).join('');
+}
+$('addBtn').addEventListener('click', function(){
+  if(!unlocked || !weeks[idx]) return;
+  $('addSec').innerHTML = MODES[mode].sections.map(function(s){ return '<option value="'+s[0]+'">'+esc(s[1])+'</option>'; }).join('');
+  $('addName').value = ''; fillAddNames();
+  $('addBox').hidden = false; setTimeout(function(){ $('addName').focus(); }, 50);
+});
+$('addSec').addEventListener('change', fillAddNames);
+$('addCancel').addEventListener('click', function(){ $('addBox').hidden = true; });
+$('addOk').addEventListener('click', function(){
+  var w = weeks[idx], key = $('addSec').value, name = $('addName').value.replace(/\s+/g,' ').trim();
+  if(!name){ toast('Type a name first.', true); return; }
+  var rows = w.sections[key] || (w.sections[key] = {});
+  var dup = Object.keys(rows).filter(function(n){ return n.toLowerCase() === name.toLowerCase(); })[0];
+  if(dup){ $('addBox').hidden = true; toast(dup+' is already in this section.', true); return; }
+  rows[name] = ['','','','','','',''];
+  if(!w.seedOnly[key]) w.seedOnly[key] = {};
+  $('addBox').hidden = true; render();
+  var first = $('sheet').querySelector('input[data-sec="'+key+'"][data-name="'+name.replace(/"/g,'\\"')+'"]');
+  if(first){ first.scrollIntoView({block:'center'}); first.focus(); }
+  toast(name+' added. Type their shifts, then tap Save.');
+});
 
 $('photoBtn').addEventListener('click', async function(){
   if(!ANTHROPIC_KEY){ var got = await askKey(); if(!got) return; }
