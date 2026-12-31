@@ -5431,7 +5431,7 @@ var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
 (function(){ var ST = 'Darien';
   function chk(){ if(document.visibilityState !== 'visible') return; var w = document.getElementById('za-word'); if(!w) return;
     fetch(LIVE_URL + '?flag=' + ST, { cache: 'no-store' }).then(function(r){ return r.json(); })
-      .then(function(j){ w.style.color = j && j.flag === 'under' ? '#1E8449' : j && j.flag === 'over' ? '#E31010' : '#C8102E'; }).catch(function(){}); }
+      .then(function(j){ w.style.color = j && j.flag === 'under' ? '#1E8449' : j && j.flag === 'over' ? '#E31010' : j && j.flag === 'closed' ? '#0D0D0D' : '#C8102E'; }).catch(function(){}); }
   setTimeout(chk, 1500); setInterval(chk, 120000); document.addEventListener('visibilitychange', chk);
 })();
 var LIVE_VER = 'Live v5.4 · Dec 24';
