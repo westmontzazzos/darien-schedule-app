@@ -5434,7 +5434,7 @@ var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
       .then(function(j){ w.style.color = j && j.flag === 'under' ? '#1E8449' : j && j.flag === 'over' ? '#E31010' : j && j.flag === 'closed' ? '#0D0D0D' : '#C8102E'; }).catch(function(){}); }
   setTimeout(chk, 1500); setInterval(chk, 120000); document.addEventListener('visibilitychange', chk);
 })();
-var LIVE_VER = 'Live v5.4 · Dec 24';
+var LIVE_VER = 'Live v5.5 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5569,8 +5569,11 @@ function lvLabNow(L){ if(!L) return 0; if(L.salary == null || L.hourly == null) 
 function lvTable(j){
   var st = (j.stores || []), ok = st.filter(function(x){ return !x.error; }), order = ['Darien','Westmont'];
   var dl = function(a){ return '<div class="lvd">' + a.map(function(r){ return '<div class="lvdr' + (r[2] ? ' sum' : '') + '"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') + '</div>'; };
+  // looking back at a day: store name green when hourly labor came in at or under the scheduling app's projection, red when over (none saved = black)
+  var lvDayCol = function(key){ if(!j.past || key === 'Both') return ''; var x = st.filter(function(s){ return s.name === key && !s.error; })[0];
+    if(!x || x.proj_hourly == null || !x.labor || x.labor.hourly == null) return ''; return (+x.labor.hourly || 0) > +x.proj_hourly ? ' style="color:#E31010"' : ' style="color:#1E8449"'; };
   var block = function(key, name, v){
-    return '<tr class="lvr1' + (key === 'Both' ? ' tot' : '') + '"><td>' + lvE(name.toUpperCase()) + '<span class="lvnet">(' + lvM0(v.net) + ' net)</span></td>'
+    return '<tr class="lvr1' + (key === 'Both' ? ' tot' : '') + '"><td><span' + lvDayCol(key) + '>' + lvE(name.toUpperCase()) + '</span><span class="lvnet">(' + lvM0(v.net) + ' net)</span></td>'
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + lvM0(v.total) + '<span class="lvnet">(' + lvM0(v.open) + ' / ' + lvM0(v.left) + ')</span></td>'
       + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + lvPct(v.labor, v.net) + '</td></tr>'
       + '<tr class="lvr2' + (key === 'Both' ? ' tot' : '') + '">'
