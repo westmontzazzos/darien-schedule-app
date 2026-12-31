@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-<meta name="boh-version" content="1230-1800">
+<meta name="boh-version" content="1230-2320">
 <meta name="robots" content="noindex, nofollow">
 <title>Zazzo's — BOH Schedule</title>
 <link rel="apple-touch-icon" id="ti-apple">
@@ -133,10 +133,9 @@ table.xl{ border-collapse:separate; border-spacing:0; table-layout:fixed; width:
     <h2>Add person to this schedule</h2>
     <label for="addSec">Put them in</label>
     <select id="addSec"></select>
-    <label for="addName">Name</label>
-    <input id="addName" type="text" list="addNames" autocomplete="off" autocapitalize="words" placeholder="Type a name">
-    <datalist id="addNames"></datalist>
-    <div class="note">This only adds a line to this week's schedule. It does not add anyone to payroll or the wage roster.</div>
+    <label for="addName">Who (people already on our roster)</label>
+    <select id="addName"></select>
+    <div class="note">This only adds a line to this week's schedule. Only people already on the roster can be added. It does not add anyone to payroll or the wage roster.</div>
     <div class="btns"><button id="addCancel" type="button" style="background:#eee;color:#111;">Cancel</button><button id="addOk" type="button" style="background:var(--red);color:#fff;">Add</button></div>
   </div>
 </div>
@@ -851,26 +850,37 @@ function seenAnyShift(data, m){
 }
 
 /* ---- add a person (a new line) to THIS week's schedule only: nothing is written to the roster or payroll ---- */
-function knownNamesFor(key){
-  var seen = {}, out = [];
-  weeks.forEach(function(w){ Object.keys((w.sections && w.sections[key]) || {}).forEach(function(n){ var l = n.toLowerCase(); if(!seen[l]){ seen[l] = 1; out.push(n); } }); });
-  return out.sort(alphaCmp);
+var ROLE_TO_SEC2 = {Pizza:'PIZZA', Kitchen:'KITCHEN', Prep:'PREP', Bus:'BUS', Dish:'DISH', Utility:'UTILITY', Server:'SERVERS', Bartender:'BARTENDERS', Host:'HOSTS', Manager:'MANAGERS'};
+function rosterPeople(){            // everyone on the roster who has not been removed: name -> list of schedule sections they normally work
+  var out = {};
+  function secsOf(list){ var r = []; (list||[]).forEach(function(x){ var role = (x && typeof x === 'object') ? x.role : x; if(ROLE_TO_SEC2[role]) r.push(ROLE_TO_SEC2[role]); }); return r; }
+  Object.keys(DEFAULT_ROSTER).forEach(function(n){ out[n] = secsOf(DEFAULT_ROSTER[n]); });
+  (CUSTOM||[]).forEach(function(c){ var roles = []; try{ roles = JSON.parse(c.roles_json||'[]'); }catch(e){} if(!roles.length && c.role_label) roles = [c.role_label]; out[c.name] = secsOf(roles); });
+  Object.keys(ROLE_OVERRIDES||{}).forEach(function(n){ if(out[n] !== undefined && (ROLE_OVERRIDES[n]||[]).length) out[n] = secsOf(ROLE_OVERRIDES[n]); });
+  Object.keys(REMOVED||{}).forEach(function(n){ delete out[n]; });
+  return out;
 }
 function fillAddNames(){
-  var key = $('addSec').value;
-  $('addNames').innerHTML = knownNamesFor(key).map(function(n){ return '<option value="'+esc(n)+'"></option>'; }).join('');
+  var w = weeks[idx], key = $('addSec').value, people = rosterPeople(), have = {};
+  Object.keys((w && w.sections[key]) || {}).forEach(function(n){ have[n.toLowerCase()] = 1; });
+  var mine = [], others = [];
+  Object.keys(people).sort(alphaCmp).forEach(function(n){ if(have[n.toLowerCase()]) return; (people[n].indexOf(key) >= 0 ? mine : others).push(n); });
+  function opts(list){ return list.map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join(''); }
+  $('addName').innerHTML = (mine.length ? '<optgroup label="'+esc(($('addSec').selectedOptions[0]||{}).textContent||'')+'">'+opts(mine)+'</optgroup>' : '')
+    + (others.length ? '<optgroup label="Other roster people (covering)">'+opts(others)+'</optgroup>' : '')
+    || '<option value="">(everyone on the roster is already here)</option>';
 }
 $('addBtn').addEventListener('click', function(){
   if(!unlocked || !weeks[idx]) return;
   $('addSec').innerHTML = MODES[mode].sections.map(function(s){ return '<option value="'+s[0]+'">'+esc(s[1])+'</option>'; }).join('');
-  $('addName').value = ''; fillAddNames();
-  $('addBox').hidden = false; setTimeout(function(){ $('addName').focus(); }, 50);
+  fillAddNames();
+  $('addBox').hidden = false; 
 });
 $('addSec').addEventListener('change', fillAddNames);
 $('addCancel').addEventListener('click', function(){ $('addBox').hidden = true; });
 $('addOk').addEventListener('click', function(){
-  var w = weeks[idx], key = $('addSec').value, name = $('addName').value.replace(/\s+/g,' ').trim();
-  if(!name){ toast('Type a name first.', true); return; }
+  var w = weeks[idx], key = $('addSec').value, name = $('addName').value;
+  if(!name || rosterPeople()[name] === undefined){ toast('Pick someone from the list. Only people already on the roster can be added.', true); return; }
   var rows = w.sections[key] || (w.sections[key] = {});
   var dup = Object.keys(rows).filter(function(n){ return n.toLowerCase() === name.toLowerCase(); })[0];
   if(dup){ $('addBox').hidden = true; toast(dup+' is already in this section.', true); return; }
