@@ -4920,7 +4920,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="home-screen" class="main" style="display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding-top:env(safe-area-inset-top, 0px);padding-bottom:0;overflow:hidden;">
   <div style="padding:0 20px;">
     <div style="text-align:center;margin-bottom:14px;">
-      <div style="font-family:'Libre Baskerville',Georgia,serif;font-size:40px;font-weight:700;color:#C8102E;line-height:1;touch-action:manipulation;">Z<span style="cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:inline-block;padding:14px 8px;margin:-14px -8px;">a</span>zzo's</div>
+      <div id="za-word" style="font-family:'Libre Baskerville',Georgia,serif;font-size:40px;font-weight:700;color:#C8102E;line-height:1;touch-action:manipulation;">Z<span style="cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:inline-block;padding:14px 8px;margin:-14px -8px;">a</span>zzo's</div>
       <div id="home-westmont-tap" onclick="tapWestmontSecret()" style="font-family:Georgia,'Playfair Display',serif;font-size:24px;color:#222;margin-top:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;">Darien</div>
       <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v5.2</div>
     </div>
@@ -5426,6 +5426,14 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 // ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
 var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
+// HOME: the word "Zazzo's" turns green when today's labor is at or under the projection so far, red when over.
+// Asks only for over/under (no amounts). Checks every 2 minutes while the app is on screen.
+(function(){ var ST = 'Darien';
+  function chk(){ if(document.visibilityState !== 'visible') return; var w = document.getElementById('za-word'); if(!w) return;
+    fetch(LIVE_URL + '?flag=' + ST, { cache: 'no-store' }).then(function(r){ return r.json(); })
+      .then(function(j){ w.style.color = j && j.flag === 'under' ? '#1E8449' : j && j.flag === 'over' ? '#E31010' : '#C8102E'; }).catch(function(){}); }
+  setTimeout(chk, 1500); setInterval(chk, 120000); document.addEventListener('visibilitychange', chk);
+})();
 var LIVE_VER = 'Live v5.4 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
