@@ -5434,7 +5434,7 @@ var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
       .then(function(j){ w.style.color = j && j.flag === 'under' ? '#1E8449' : j && j.flag === 'over' ? '#E31010' : j && j.flag === 'closed' ? '#0D0D0D' : '#C8102E'; }).catch(function(){}); }
   setTimeout(chk, 1500); setInterval(chk, 120000); document.addEventListener('visibilitychange', chk);
 })();
-var LIVE_VER = 'Live v5.6 · Dec 24';
+var LIVE_VER = 'Live v5.7 · Dec 24';
 var _liveTimer = null, _liveData = null, _liveView = null;
 function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
 // *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
@@ -5891,7 +5891,7 @@ function liveRender(){
     + '<div class="lv-row"><span>Third-party</span><span class="v">' + (tp.total || 0) + ' <span class="s">· ' + (tp.open || 0) + ' open</span></span></div>'
     + (O.unassigned ? '<div class="lv-row"><span>Other</span><span class="v">' + O.unassigned + '</span></span></div>' : '')
     + '<div class="lv-row lvvoid" onclick="lvVoids(_liveView)"><span>Voids <span class="s">· tap for receipts</span></span><span class="v">' + (s.voids.count || 0) + ' <span class="s">· ' + lvM(s.voids.amount) + '</span></span></div>'
-    + '</div><div class="lv-note">Net sales = subtotal + delivery charges, before tax and tips. Catering is counted at each order’s time' + (Math.abs(s.sales.net - s.sales.km_net) >= 0.01 ? ' (the register shows ' + lvM(s.sales.km_net) + ')' : '') + '.</div></div>';
+    + '</div><div class="lv-note">Net sales = everything but tax and tips, counted like LY (food, delivery, surcharges, card fees). ' + (s.sales.net_closed ? 'Exact from the register’s end of day.' : s.sales.net_est_pct != null ? 'Card fees and charges the live feed leaves out are estimated at +' + s.sales.net_est_pct.toFixed(1) + '% (last 14 closed days) until the day closes.' : '') + ' Catering is counted at each order’s time (the register’s live feed shows ' + lvM(s.sales.km_net) + ').</div></div>';
   // LABOR
   h += '<div class="lv-card"><div class="lv-head">LABOR<small>' + (s.on_the_clock || 0) + ' on the clock</small></div>'
     + '<div class="lv-big"><div><span>Labor $</span><b>' + lvM(s.labor.total) + '</b></div><div><span>Labor %</span><b>' + (s.sales.net > 0 ? (+s.labor.pct).toFixed(1) + '%' : '—') + '</b></div></div>'
